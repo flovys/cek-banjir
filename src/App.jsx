@@ -9,26 +9,10 @@ import {
 } from 'lucide-react';
 import FloodMap from './components/FloodMap';
 import Navbar from './components/Navbar';
+import StatusState from './components/StatusState';
 import { getWaterLevelMeta } from './constants/waterLevels';
 import { isFirebaseConfigured } from './services/firebase';
 import { fetchReports } from './services/reportService';
-
-function ReportSkeletonList() {
-  return (
-    <div className="space-y-3" aria-label="Memuat laporan banjir">
-      {[0, 1, 2].map((item) => (
-        <div
-          key={item}
-          className="rounded-[20px] border border-[#263C59]/10 bg-[#C8D9E6]/35 p-4"
-        >
-          <div className="skeleton-shimmer h-4 w-2/3 rounded-[20px]" />
-          <div className="skeleton-shimmer mt-2.5 h-3 w-1/3 rounded-[20px]" />
-          <div className="skeleton-shimmer mt-3 h-3 w-full rounded-[20px]" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function App() {
   const [reports, setReports] = useState([]);
@@ -160,54 +144,27 @@ export default function App() {
             </div>
 
             {loading ? (
-              <ReportSkeletonList />
+              <StatusState type="loading" />
             ) : error ? (
-              <div className="flex flex-col items-center justify-center rounded-[20px] border border-[#A85A52]/30 bg-[#C98A84]/20 p-6 text-center">
-                <AlertTriangle
-                  className="h-8 w-8 text-[#7B2D26]"
-                  aria-hidden="true"
-                />
-                <p className="mt-3 text-[0.95rem] font-medium text-[#111827]">
-                  Tidak dapat memuat data laporan
-                </p>
-                <p className="mt-1 text-[0.875rem] text-[#263C59]">{error}</p>
-                <button
-                  type="button"
-                  onClick={loadReports}
-                  className="mt-4 rounded-[20px] border-[1.5px] border-[#6D89A6] px-4 py-2 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30"
-                >
-                  Coba Lagi
-                </button>
-              </div>
+              <StatusState
+                type="error"
+                message={error}
+                onRetry={loadReports}
+              />
             ) : filteredReports.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-[20px] border border-dashed border-[#6D89A6]/50 bg-[#C8D9E6]/35 p-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-[20px] bg-[#AFC3D4]/55 text-[#263C59]">
-                  <Droplets className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <p className="mt-4 text-[1rem] font-semibold text-[#111827]">
-                  {reports.length === 0
-                    ? 'Belum ada laporan genangan'
-                    : 'Tidak ada laporan pada filter ini'}
-                </p>
-                <p className="mt-1 max-w-[32ch] text-[0.875rem] text-[#263C59]">
-                  {reports.length === 0
-                    ? 'Saat laporan dari warga masuk ke koleksi flood_reports, titik lokasi akan tampil di peta.'
-                    : 'Pilih filter "Semua" atau status ketinggian air lainnya untuk melihat titik genangan.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={
-                    reports.length === 0
-                      ? loadReports
-                      : () => setActiveFilter('all')
-                  }
-                  className="mt-5 rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#C8D9E6] transition duration-200 hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px]"
-                >
-                  {reports.length === 0
-                    ? 'Periksa Pembaruan'
-                    : 'Tampilkan Semua'}
-                </button>
-              </div>
+              <StatusState
+                type="empty"
+                message={
+                  reports.length === 0
+                    ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
+                    : 'Belum ada laporan genangan pada kategori ini. Coba pilih filter lainnya atau muat ulang data.'
+                }
+                onRetry={
+                  reports.length === 0
+                    ? loadReports
+                    : () => setActiveFilter('all')
+                }
+              />
             ) : (
               <ul className="space-y-3 overflow-y-auto pr-1">
                 {filteredReports.map((report) => {
