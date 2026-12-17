@@ -1,0 +1,59 @@
+import ReportCard from './ReportCard';
+import StatusState from './StatusState';
+
+/**
+ * Renders the flood reports panel across loading, error, empty, and populated states.
+ */
+export default function ReportList({
+  reports = [],
+  isLoading = false,
+  error = '',
+  onRetry,
+  onSelectReport,
+  selectedReport = null,
+  emptyMessage,
+}) {
+  if (isLoading) {
+    return <StatusState type="loading" />;
+  }
+
+  if (error) {
+    const errorMessage =
+      typeof error === 'string'
+        ? error
+        : error?.message || 'Gagal memuat data laporan banjir.';
+
+    return (
+      <StatusState type="error" message={errorMessage} onRetry={onRetry} />
+    );
+  }
+
+  if (!reports || reports.length === 0) {
+    return (
+      <StatusState type="empty" message={emptyMessage} onRetry={onRetry} />
+    );
+  }
+
+  return (
+    <ul
+      aria-label="Daftar laporan banjir terkini"
+      className="space-y-3.5 overflow-y-auto pr-1"
+    >
+      {reports.map((report, index) => (
+        <li
+          key={report.id ?? `${report.lat}-${report.lng}-${index}`}
+          className="animate-fade-up"
+          style={{ animationDelay: `${Math.min(index, 6) * 80}ms` }}
+        >
+          <ReportCard
+            report={report}
+            isSelected={Boolean(
+              selectedReport?.id && selectedReport.id === report.id
+            )}
+            onSelect={onSelectReport}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}

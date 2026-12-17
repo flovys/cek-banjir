@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Clock,
-  Droplets,
   MapPin,
   RefreshCw,
   X,
 } from 'lucide-react';
 import FloodMap from './components/FloodMap';
 import Navbar from './components/Navbar';
-import StatusState from './components/StatusState';
-import { getWaterLevelMeta } from './constants/waterLevels';
+import ReportList from './components/ReportList';
 import { isFirebaseConfigured } from './services/firebase';
 import { fetchReports } from './services/reportService';
 
 export default function App() {
   const [reports, setReports] = useState([]);
+  const [selectedReport, setSelectedReport] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -125,7 +123,11 @@ export default function App() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           <section className="animate-fade-up">
-            <FloodMap reports={filteredReports} />
+            <FloodMap
+              reports={filteredReports}
+              selectedReport={selectedReport}
+              onSelectReport={setSelectedReport}
+            />
           </section>
 
           <section className="animate-fade-up flex flex-col rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-6 shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
@@ -143,70 +145,23 @@ export default function App() {
               </button>
             </div>
 
-            {loading ? (
-              <StatusState type="loading" />
-            ) : error ? (
-              <StatusState
-                type="error"
-                message={error}
-                onRetry={loadReports}
-              />
-            ) : filteredReports.length === 0 ? (
-              <StatusState
-                type="empty"
-                message={
-                  reports.length === 0
-                    ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
-                    : 'Belum ada laporan genangan pada kategori ini. Coba pilih filter lainnya atau muat ulang data.'
-                }
-                onRetry={
-                  reports.length === 0
-                    ? loadReports
-                    : () => setActiveFilter('all')
-                }
-              />
-            ) : (
-              <ul className="space-y-3 overflow-y-auto pr-1">
-                {filteredReports.map((report) => {
-                  const levelMeta = getWaterLevelMeta(report.waterLevel);
-                  return (
-                    <li
-                      key={report.id}
-                      className="rounded-[20px] border border-[#263C59]/12 bg-[#C8D9E6]/45 p-4 transition duration-200 hover:bg-[#C8D9E6]/75"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="text-[1rem] font-semibold text-[#111827]">
-                          {report.locationName}
-                        </h3>
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-[20px] border px-2.5 py-0.5 text-[0.75rem] font-medium ${levelMeta.badgeClass}`}
-                        >
-                          <Droplets className="h-3 w-3" aria-hidden="true" />
-                          {levelMeta.label}
-                        </span>
-                      </div>
-
-                      {report.description ? (
-                        <p className="mt-2 text-[0.875rem] text-[#263C59]">
-                          {report.description}
-                        </p>
-                      ) : null}
-
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-[#6D89A6]">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                          {report.timestampText || 'Baru saja'}
-                        </span>
-                        <span className="font-mono">
-                          {Number(report.lat).toFixed(4)},{' '}
-                          {Number(report.lng).toFixed(4)}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <ReportList
+              reports={filteredReports}
+              isLoading={loading}
+              error={error}
+              onRetry={
+                error || reports.length === 0
+                  ? loadReports
+                  : () => setActiveFilter('all')
+              }
+              onSelectReport={setSelectedReport}
+              selectedReport={selectedReport}
+              emptyMessage={
+                reports.length === 0
+                  ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
+                  : 'Belum ada laporan genangan pada kategori ini. Coba pilih filter lainnya atau muat ulang data.'
+              }
+            />
           </section>
         </div>
       </main>
