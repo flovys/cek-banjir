@@ -757,7 +757,7 @@ export default function ReportForm({
                       <span>Pilih atau Ambil Foto Lapangan</span>
                     </span>
                     <p className="mt-0.5 text-[0.75rem] text-[#6D89A6]">
-                      Maksimal lebar 800px • JPEG kualitas 0.7 • Watermark CekBan WIB
+                      Maksimal lebar 800px • JPEG kualitas 0.7 • Watermark cekBanjir WIB
                     </p>
                   </div>
                 </>

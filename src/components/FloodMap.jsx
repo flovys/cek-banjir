@@ -49,7 +49,7 @@ function getMarkerIcon(waterLevel, isSelected = false) {
     : '';
 
   const html = `
-    <div style="width:${boxWidth}px;height:${boxHeight}px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
+    <div class="coastal-pin-scale" style="width:${boxWidth}px;height:${boxHeight}px;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% calc(100% - 2px);filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 42" width="${svgWidth}" height="${svgHeight}" aria-hidden="true">
         ${haloMarkup}
         <path
@@ -78,7 +78,7 @@ function getMarkerIcon(waterLevel, isSelected = false) {
 
 const userLocationIcon = L.divIcon({
   html: `
-    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
+    <div class="coastal-pin-scale" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;transform-origin:50% 50%;">
       <span style="position:absolute;width:24px;height:24px;border-radius:9999px;background:rgba(38,60,89,0.22);border:1.5px solid rgba(38,60,89,0.45);"></span>
       <span style="position:relative;width:12px;height:12px;border-radius:9999px;background:#263C59;border:2.5px solid #E6DED4;box-shadow:0 2px 6px rgba(17,24,39,0.35);"></span>
     </div>
@@ -89,10 +89,90 @@ const userLocationIcon = L.divIcon({
   popupAnchor: [0, -14],
 });
 
+function getZoomScaleFactor(zoom) {
+  const safeZoom = Number.isFinite(zoom) ? zoom : SELECTED_ZOOM;
+  return Math.min(1.35, Math.max(0.5, Math.pow(2, (safeZoom - SELECTED_ZOOM) * 0.35)));
+}
+
+function getPopupMaxHeight(map) {
+  const mapHeight = map?.getSize?.().y || 0;
+  if (!mapHeight) {
+    return null;
+  }
+  return Math.max(150, mapHeight - 96);
+}
+
+function scheduleFlyToPopupCenter(map, marker, lat, lng, minZoom) {
+  let raf1 = 0;
+  let raf2 = 0;
+  let cancelled = false;
+
+  const maxHeight = getPopupMaxHeight(map);
+  const initialPopup = marker.getPopup?.();
+  if (initialPopup && maxHeight) {
+    initialPopup.options.maxHeight = maxHeight;
+  }
+
+  if (!marker.isPopupOpen?.()) {
+    marker.openPopup();
+  } else if (initialPopup) {
+    initialPopup.update();
+  }
+
+  const measureAndFly = () => {
+    if (cancelled) {
+      return;
+    }
+
+    const popup = marker.getPopup?.();
+    if (popup && maxHeight && popup.options.maxHeight !== maxHeight) {
+      popup.options.maxHeight = maxHeight;
+      popup.update();
+    }
+
+    const popupEl = popup?.getElement?.();
+    const wrapperEl = popupEl?.querySelector?.('.leaflet-popup-content-wrapper');
+    const anchorY = marker.options?.icon?.options?.popupAnchor?.[1] ?? -38;
+    const offsetY = popup?.options?.offset?.[1] ?? 7;
+    const marginBottom = popupEl
+      ? parseFloat(window.getComputedStyle(popupEl).marginBottom) || 20
+      : 20;
+    const targetZoom = Math.max(map.getZoom(), minZoom);
+    const scaleFactor = getZoomScaleFactor(targetZoom);
+    const unscaledWrapperHeight =
+      wrapperEl?.offsetHeight || popupEl?.offsetHeight || 220;
+    const scaledWrapperHeight = unscaledWrapperHeight * scaleFactor;
+
+    // Offset upward from the pin so the vertical midpoint of the popup sits at map center
+    const popupMidOffsetPx =
+      Math.max(0, -anchorY - offsetY + marginBottom) * scaleFactor +
+      scaledWrapperHeight / 2;
+
+    const targetPoint = map.project([lat, lng], targetZoom);
+    const centeredPoint = targetPoint.subtract([0, popupMidOffsetPx]);
+    const targetCenter = map.unproject(centeredPoint, targetZoom);
+
+    map.flyTo(targetCenter, targetZoom, {
+      animate: true,
+      duration: 0.75,
+    });
+  };
+
+  raf1 = window.requestAnimationFrame(() => {
+    raf2 = window.requestAnimationFrame(measureAndFly);
+  });
+
+  return () => {
+    cancelled = true;
+    if (raf1) window.cancelAnimationFrame(raf1);
+    if (raf2) window.cancelAnimationFrame(raf2);
+  };
+}
+
 /**
- * Flies the Leaflet map smoothly to the selected report and opens its popup.
+ * Flies the Leaflet map smoothly to the selected report and centers on the middle of its popup.
  */
-function MapFlyToController({ selectedReport, markerRefs }) {
+function MapFlyToController({ selectedReport, focusTrigger, markerRefs }) {
   const map = useMap();
 
   useEffect(() => {
@@ -106,23 +186,145 @@ function MapFlyToController({ selectedReport, markerRefs }) {
       return undefined;
     }
 
-    const openTargetPopup = () => {
-      const marker = markerRefs.current[selectedReport.id];
-      if (marker) {
-        marker.openPopup();
+    const marker = markerRefs.current[selectedReport.id];
+    if (!marker) {
+      map.flyTo([lat, lng], Math.max(map.getZoom(), SELECTED_ZOOM), {
+        animate: true,
+        duration: 0.75,
+      });
+      return undefined;
+    }
+
+    return scheduleFlyToPopupCenter(map, marker, lat, lng, SELECTED_ZOOM);
+  }, [map, selectedReport, focusTrigger, markerRefs]);
+
+  return null;
+}
+
+/**
+ * Syncs CSS zoom scale variable on map container so pins and popups scale with map zoom,
+ * guards popups against browser pinch-zoom, and constrains popup height to viewport.
+ */
+function PopupBehaviorController() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer?.();
+    const applyZoomScale = (zoom) => {
+      if (!container) {
+        return;
+      }
+      container.style.setProperty(
+        '--map-zoom-scale',
+        String(getZoomScaleFactor(zoom))
+      );
+    };
+
+    applyZoomScale(map.getZoom());
+
+    const handleZoomAnim = (event) => {
+      applyZoomScale(event.zoom);
+    };
+    const handleZoom = () => {
+      applyZoomScale(map.getZoom());
+    };
+
+    const cleanups = new Map();
+
+    const attachGuards = (popup) => {
+      const popupEl = popup?.getElement?.();
+      if (!popupEl) {
+        return;
+      }
+
+      let scaleBox = popupEl.querySelector(':scope > .coastal-popup-scale');
+      if (!scaleBox) {
+        scaleBox = document.createElement('div');
+        scaleBox.className = 'coastal-popup-scale';
+        while (popupEl.firstChild) {
+          scaleBox.appendChild(popupEl.firstChild);
+        }
+        popupEl.appendChild(scaleBox);
+      }
+
+      const anchorY = popup._source?.options?.icon?.options?.popupAnchor?.[1] ?? -38;
+      const offsetY = popup.options?.offset?.[1] ?? 7;
+      const marginBottom =
+        parseFloat(window.getComputedStyle(popupEl).marginBottom) || 20;
+      const originBelowPx = Math.max(0, -anchorY - offsetY + marginBottom);
+      scaleBox.style.transformOrigin = `50% calc(100% + ${originBelowPx}px)`;
+
+      if (cleanups.has(popup)) {
+        return;
+      }
+
+      const maxHeight = getPopupMaxHeight(map);
+      if (maxHeight && popup.options.maxHeight !== maxHeight) {
+        popup.options.maxHeight = maxHeight;
+        popup.update();
+      }
+
+      const preventMultiTouchZoom = (event) => {
+        if (event.touches && event.touches.length > 1) {
+          event.preventDefault();
+        }
+      };
+
+      const preventGestureZoom = (event) => {
+        event.preventDefault();
+      };
+
+      popupEl.addEventListener('touchstart', preventMultiTouchZoom, {
+        passive: false,
+      });
+      popupEl.addEventListener('touchmove', preventMultiTouchZoom, {
+        passive: false,
+      });
+      popupEl.addEventListener('gesturestart', preventGestureZoom, {
+        passive: false,
+      });
+      popupEl.addEventListener('gesturechange', preventGestureZoom, {
+        passive: false,
+      });
+
+      cleanups.set(popup, () => {
+        popupEl.removeEventListener('touchstart', preventMultiTouchZoom);
+        popupEl.removeEventListener('touchmove', preventMultiTouchZoom);
+        popupEl.removeEventListener('gesturestart', preventGestureZoom);
+        popupEl.removeEventListener('gesturechange', preventGestureZoom);
+      });
+    };
+
+    const handlePopupOpen = (event) => {
+      attachGuards(event.popup);
+    };
+
+    const handlePopupClose = (event) => {
+      const cleanup = cleanups.get(event.popup);
+      if (cleanup) {
+        cleanup();
+        cleanups.delete(event.popup);
       }
     };
 
-    map.once('moveend', openTargetPopup);
-    map.flyTo([lat, lng], SELECTED_ZOOM, {
-      animate: true,
-      duration: 0.9,
-    });
+    map.on('zoomanim', handleZoomAnim);
+    map.on('zoom', handleZoom);
+    map.on('zoomend', handleZoom);
+    map.on('popupopen', handlePopupOpen);
+    map.on('popupclose', handlePopupClose);
 
     return () => {
-      map.off('moveend', openTargetPopup);
+      map.off('zoomanim', handleZoomAnim);
+      map.off('zoom', handleZoom);
+      map.off('zoomend', handleZoom);
+      map.off('popupopen', handlePopupOpen);
+      map.off('popupclose', handlePopupClose);
+      for (const cleanup of cleanups.values()) {
+        cleanup();
+      }
+      cleanups.clear();
     };
-  }, [map, selectedReport, markerRefs]);
+  }, [map]);
 
   return null;
 }
@@ -200,9 +402,9 @@ function ReportPopupContent({ report, lat, lng }) {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
   return (
-    <div className="w-[240px] max-w-full space-y-2.5 p-0.5 sm:w-[260px]">
-      <div className="space-y-1.5">
-        <h3 className="break-words pr-5 text-[0.95rem] font-bold leading-snug text-[#111827]">
+    <div className="w-[200px] max-w-full space-y-1.5 p-0.5 sm:w-[230px]">
+      <div className="space-y-1">
+        <h3 className="break-words pr-5 text-[0.9rem] font-bold leading-snug text-[#111827] sm:text-[0.95rem]">
           {report.locationName || 'Lokasi Genangan'}
         </h3>
 
@@ -220,7 +422,7 @@ function ReportPopupContent({ report, lat, lng }) {
             src={photoSrc}
             alt={`Foto kondisi terkini di ${report.locationName || 'lokasi banjir'}`}
             onError={() => setImgFailed(true)}
-            className="h-28 w-full object-cover"
+            className="h-24 w-full object-cover"
             loading="lazy"
           />
         </div>
@@ -256,7 +458,7 @@ function ReportPopupContent({ report, lat, lng }) {
         href={googleMapsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#263C59] px-3.5 py-2.5 text-center text-[0.8rem] font-semibold !text-[#E6DED4] no-underline transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
+        className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#263C59] px-3 py-1.5 text-center text-[0.75rem] font-semibold !text-[#E6DED4] no-underline transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
       >
         <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Buka Rute Alternatif di Google Maps</span>
@@ -277,7 +479,17 @@ export default function FloodMap({
   onRequestGps,
 }) {
   const markerRefs = useRef({});
+  const userMarkerRef = useRef(null);
+  const gpsFlyCleanupRef = useRef(null);
   const [recenterTrigger, setRecenterTrigger] = useState(0);
+  const [focusTrigger, setFocusTrigger] = useState(0);
+
+  useEffect(
+    () => () => {
+      gpsFlyCleanupRef.current?.();
+    },
+    []
+  );
 
   const validReports = useMemo(
     () =>
@@ -335,6 +547,7 @@ export default function FloodMap({
           />
 
           <MapResizeSync />
+          <PopupBehaviorController />
 
           <UserGpsController
             userLocation={userLocation}
@@ -344,6 +557,7 @@ export default function FloodMap({
 
           <MapFlyToController
             selectedReport={selectedReport}
+            focusTrigger={focusTrigger}
             markerRefs={markerRefs}
           />
 
@@ -351,8 +565,25 @@ export default function FloodMap({
             <Marker
               position={[userLocation.lat, userLocation.lng]}
               icon={userLocationIcon}
+              ref={userMarkerRef}
+              eventHandlers={{
+                click: (event) => {
+                  const marker = userMarkerRef.current || event.target;
+                  const map = marker?._map;
+                  if (map && marker) {
+                    gpsFlyCleanupRef.current?.();
+                    gpsFlyCleanupRef.current = scheduleFlyToPopupCenter(
+                      map,
+                      marker,
+                      userLocation.lat,
+                      userLocation.lng,
+                      USER_GPS_ZOOM
+                    );
+                  }
+                },
+              }}
             >
-              <Popup maxWidth={280} minWidth={240} autoPanPadding={[16, 16]}>
+              <Popup maxWidth={240} minWidth={190} keepInView={false} autoPan={false}>
                 <div className="space-y-1 p-0.5 text-[0.8rem] text-[#111827]">
                   <p className="font-semibold">Lokasi GPS Anda</p>
                   <p className="font-mono text-[0.72rem] text-[#263C59]">
@@ -385,10 +616,11 @@ export default function FloodMap({
                     if (typeof onSelectReport === 'function') {
                       onSelectReport(report);
                     }
+                    setFocusTrigger((prev) => prev + 1);
                   },
                 }}
               >
-                <Popup maxWidth={280} minWidth={240} autoPanPadding={[16, 16]}>
+                <Popup maxWidth={240} minWidth={190} keepInView={false} autoPan={false}>
                   <ReportPopupContent report={report} lat={lat} lng={lng} />
                 </Popup>
               </Marker>
@@ -416,19 +648,19 @@ export default function FloodMap({
         {/* Corner Legend */}
         <aside
           aria-label="Legenda warna ketinggian air"
-          className="pointer-events-auto absolute bottom-8 left-2.5 z-[20] rounded-[20px] border border-[#263C59]/18 bg-[#E6DED4]/92 px-3 py-2 text-[#111827] shadow-[0_2px_12px_rgba(17,24,39,0.12)] backdrop-blur-sm lg:bottom-3 lg:left-3 lg:px-3.5 lg:py-2.5"
+          className="pointer-events-auto absolute bottom-7 left-2 z-[20] rounded-[14px] border border-[#263C59]/18 bg-[#E6DED4]/92 px-2 py-1.5 text-[#111827] shadow-[0_2px_12px_rgba(17,24,39,0.12)] backdrop-blur-sm lg:bottom-3 lg:left-3 lg:rounded-[20px] lg:px-3.5 lg:py-2.5"
         >
-          <div className="mb-1.5 flex items-center gap-1.5 text-[0.7rem] font-medium uppercase tracking-wider text-[#263C59]">
-            <Layers className="h-3.5 w-3.5 text-[#6D89A6]" aria-hidden="true" />
+          <div className="mb-1 flex items-center gap-1 text-[0.6rem] font-medium uppercase tracking-wider text-[#263C59] lg:mb-1.5 lg:gap-1.5 lg:text-[0.7rem]">
+            <Layers className="h-3 w-3 text-[#6D89A6] lg:h-3.5 lg:w-3.5" aria-hidden="true" />
             <span>Keterangan Pin</span>
           </div>
-          <ul className="space-y-1 text-[0.75rem]">
+          <ul className="space-y-0.5 lg:space-y-1">
             {LEGEND_ITEMS.map((key) => {
               const meta = WATER_LEVEL_META[key];
               return (
-                <li key={key} className="flex items-center gap-2">
+                <li key={key} className="flex items-center gap-1.5 text-[0.65rem] lg:gap-2 lg:text-[0.75rem]">
                   <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[#E6DED4] ${meta.dotClass}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ring-2 ring-[#E6DED4] lg:h-2.5 lg:w-2.5 ${meta.dotClass}`}
                     aria-hidden="true"
                   />
                   <span className="font-medium text-[#111827]">

@@ -95,6 +95,25 @@
 
 .leaflet-popup {
   transform-origin: center bottom;
+  touch-action: none;
+}
+
+.leaflet-fade-anim .leaflet-popup {
+  transition: opacity 0.15s linear;
+}
+
+.leaflet-zoom-anim .leaflet-popup {
+  transition: transform 0.25s cubic-bezier(0, 0, 0.25, 1), opacity 0.15s linear !important;
+}
+
+.coastal-popup-scale,
+.coastal-pin-scale {
+  transform: scale(var(--map-zoom-scale, 1));
+  transition: transform 0.25s cubic-bezier(0, 0, 0.25, 1);
+}
+
+.coastal-popup-scale {
+  position: relative;
 }
 
 .leaflet-popup-content-wrapper {
@@ -106,10 +125,24 @@
   transform: none !important;
   box-sizing: border-box;
   max-width: calc(100vw - 2rem);
+  touch-action: none;
 }
 
 .leaflet-popup-content {
   box-sizing: border-box;
+  margin: 10px 12px !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  touch-action: none;
+}
+
+.leaflet-popup-content.leaflet-popup-scrolled {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.leaflet-popup-tip-container {
+  touch-action: none;
 }
 
 .leaflet-popup-tip {

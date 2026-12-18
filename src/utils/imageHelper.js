@@ -48,10 +48,10 @@ export function formatWibTimestamp(date = new Date()) {
 
 /**
  * Formats the full watermark text stamped onto flood report photos.
- * Example: "CekBan • 14 Des 2026 17:05 WIB"
+ * Example: "cekBanjir • 14 Des 2026 17:05 WIB"
  */
 export function formatWatermarkText(date = new Date()) {
-  return `CekBan • ${formatWibTimestamp(date)}`;
+  return `cekBanjir • ${formatWibTimestamp(date)}`;
 }
 
 /**
