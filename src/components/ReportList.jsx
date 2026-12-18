@@ -10,6 +10,10 @@ export default function ReportList({
   error = '',
   onRetry,
   onSelectReport,
+  onEditReport,
+  onDeleteReport,
+  deletingReportId = null,
+  nowMs,
   selectedReport = null,
   emptyMessage,
 }) {
@@ -50,7 +54,13 @@ export default function ReportList({
             isSelected={Boolean(
               selectedReport?.id && selectedReport.id === report.id
             )}
+            isDeleting={Boolean(
+              deletingReportId && deletingReportId === report.id
+            )}
+            nowMs={nowMs}
             onSelect={onSelectReport}
+            onEdit={onEditReport}
+            onDelete={onDeleteReport}
           />
         </li>
       ))}

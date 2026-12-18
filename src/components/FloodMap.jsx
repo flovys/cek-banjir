@@ -4,8 +4,10 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import {
   Camera,
   Clock,
+  Crosshair,
   Droplets,
   Layers,
+  Loader2,
   MapPin,
   Navigation,
 } from 'lucide-react';
@@ -20,6 +22,7 @@ import {
 
 const DEFAULT_CENTER = [-6.2415, 106.6621];
 const DEFAULT_ZOOM = 13;
+const USER_GPS_ZOOM = 15;
 const SELECTED_ZOOM = 16;
 
 const LEGEND_ITEMS = [
@@ -75,6 +78,19 @@ function getMarkerIcon(waterLevel, isSelected = false) {
   return icon;
 }
 
+const userLocationIcon = L.divIcon({
+  html: `
+    <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;">
+      <span style="position:absolute;width:24px;height:24px;border-radius:9999px;background:rgba(38,60,89,0.22);border:1.5px solid rgba(38,60,89,0.45);"></span>
+      <span style="position:relative;width:12px;height:12px;border-radius:9999px;background:#263C59;border:2.5px solid #E6DED4;box-shadow:0 2px 6px rgba(17,24,39,0.35);"></span>
+    </div>
+  `,
+  className: 'coastal-user-gps-pin',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -14],
+});
+
 /**
  * Flies the Leaflet map smoothly to the selected report and opens its popup.
  */
@@ -109,6 +125,63 @@ function MapFlyToController({ selectedReport, markerRefs }) {
       map.off('moveend', openTargetPopup);
     };
   }, [map, selectedReport, markerRefs]);
+
+  return null;
+}
+
+/**
+ * Centers the map on the user's GPS location by default on first fix,
+ * and responds to explicit "Lokasi Saya" recenter requests.
+ */
+function UserGpsController({ userLocation, selectedReport, recenterTrigger }) {
+  const map = useMap();
+  const hasCenteredInitiallyRef = useRef(false);
+
+  useEffect(() => {
+    if (!userLocation || hasCenteredInitiallyRef.current || selectedReport) {
+      return;
+    }
+
+    hasCenteredInitiallyRef.current = true;
+    map.flyTo([userLocation.lat, userLocation.lng], USER_GPS_ZOOM, {
+      animate: true,
+      duration: 0.9,
+    });
+  }, [map, userLocation, selectedReport]);
+
+  useEffect(() => {
+    if (!recenterTrigger || !userLocation) {
+      return;
+    }
+
+    map.flyTo([userLocation.lat, userLocation.lng], USER_GPS_ZOOM, {
+      animate: true,
+      duration: 0.8,
+    });
+  }, [map, recenterTrigger, userLocation]);
+
+  return null;
+}
+
+/**
+ * Keeps Leaflet's viewport synchronized when container dimensions change across breakpoints.
+ */
+function MapResizeSync() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    if (!container || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [map]);
 
   return null;
 }
@@ -201,8 +274,12 @@ export default function FloodMap({
   reports = [],
   selectedReport = null,
   onSelectReport,
+  userLocation = null,
+  gpsStatus = 'idle',
+  onRequestGps,
 }) {
   const markerRefs = useRef({});
+  const [recenterTrigger, setRecenterTrigger] = useState(0);
 
   const validReports = useMemo(
     () =>
@@ -213,13 +290,33 @@ export default function FloodMap({
     [reports]
   );
 
+  const initialCenter = useMemo(() => {
+    if (userLocation) {
+      return [userLocation.lat, userLocation.lng];
+    }
+    return DEFAULT_CENTER;
+  }, [userLocation]);
+
+  const handleRecenterClick = () => {
+    if (userLocation) {
+      setRecenterTrigger((prev) => prev + 1);
+    }
+    if (typeof onRequestGps === 'function') {
+      onRequestGps();
+    }
+  };
+
   return (
-    <div className="relative overflow-hidden rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+    <div className="relative flex flex-col overflow-hidden rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] shadow-[0_2px_12px_rgba(17,24,39,0.06)] md:h-full">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#263C59]/10 bg-[#263C59] px-5 py-3.5 text-[#C8D9E6]">
         <div className="flex items-center gap-2.5">
           <MapPin className="h-4 w-4 text-[#AFC3D4]" aria-hidden="true" />
           <span className="text-[0.875rem] font-medium tracking-wide">
-            Peta Sebaran Genangan — Tangerang Selatan &amp; Ciledug
+            {userLocation
+              ? 'Peta Sebaran Genangan — Sekitar Lokasi GPS Anda'
+              : gpsStatus === 'locating'
+                ? 'Peta Sebaran Genangan — Mendeteksi Lokasi GPS...'
+                : 'Peta Sebaran Genangan — Tangerang Selatan & Ciledug'}
           </span>
         </div>
         <span className="font-mono text-[0.75rem] text-[#AFC3D4]">
@@ -227,10 +324,10 @@ export default function FloodMap({
         </span>
       </div>
 
-      <div className="relative h-[420px] w-full md:h-[520px]">
+      <div className="relative h-[45vh] min-h-[280px] w-full md:h-full md:min-h-[480px] md:flex-1">
         <MapContainer
-          center={DEFAULT_CENTER}
-          zoom={DEFAULT_ZOOM}
+          center={initialCenter}
+          zoom={userLocation ? USER_GPS_ZOOM : DEFAULT_ZOOM}
           scrollWheelZoom
           className="h-full w-full"
         >
@@ -239,10 +336,34 @@ export default function FloodMap({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
+          <MapResizeSync />
+
+          <UserGpsController
+            userLocation={userLocation}
+            selectedReport={selectedReport}
+            recenterTrigger={recenterTrigger}
+          />
+
           <MapFlyToController
             selectedReport={selectedReport}
             markerRefs={markerRefs}
           />
+
+          {userLocation ? (
+            <Marker
+              position={[userLocation.lat, userLocation.lng]}
+              icon={userLocationIcon}
+            >
+              <Popup>
+                <div className="space-y-1 p-0.5 text-[0.8rem] text-[#111827]">
+                  <p className="font-semibold">Lokasi GPS Anda</p>
+                  <p className="font-mono text-[0.72rem] text-[#263C59]">
+                    {userLocation.lat.toFixed(5)}, {userLocation.lng.toFixed(5)}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ) : null}
 
           {validReports.map((report) => {
             const lat = Number(report.lat);
@@ -276,6 +397,23 @@ export default function FloodMap({
             );
           })}
         </MapContainer>
+
+        {/* Corner GPS Recenter Button */}
+        <button
+          type="button"
+          onClick={handleRecenterClick}
+          disabled={gpsStatus === 'locating'}
+          aria-label="Pusatkan peta ke lokasi GPS saya"
+          title="Pusatkan ke lokasi GPS saya"
+          className="pointer-events-auto absolute top-3 right-3 z-[20] inline-flex items-center gap-1.5 rounded-[20px] border border-[#263C59]/20 bg-[#E6DED4]/95 px-3 py-2 text-[0.75rem] font-semibold text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.14)] backdrop-blur-sm transition duration-200 hover:bg-[#E6DED4] hover:shadow-[0_6px_18px_rgba(17,24,39,0.16)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-wait disabled:opacity-75"
+        >
+          {gpsStatus === 'locating' ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>{gpsStatus === 'locating' ? 'Mencari GPS...' : 'Lokasi Saya'}</span>
+        </button>
 
         {/* Corner Legend */}
         <aside

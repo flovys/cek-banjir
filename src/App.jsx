@@ -1,33 +1,141 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   MapPin,
+  Plus,
   RefreshCw,
   X,
 } from 'lucide-react';
 import FloodMap from './components/FloodMap';
 import Navbar from './components/Navbar';
 import ReportList from './components/ReportList';
+import ReportPage from './components/ReportPage';
 import { isFirebaseConfigured } from './services/firebase';
-import { fetchReports } from './services/reportService';
+import {
+  deleteReport,
+  fetchReports,
+  purgeExpiredReports,
+} from './services/reportService';
+import { isReportExpired } from './utils/reportHelpers';
+
+const EXPIRATION_CHECK_INTERVAL_MS = 30 * 1000;
+
+function parseRouteFromHash() {
+  if (typeof window === 'undefined') {
+    return { page: 'map', editId: null };
+  }
+
+  const hash = window.location.hash || '';
+  if (hash === '#/lapor') {
+    return { page: 'report', editId: null };
+  }
+
+  if (hash.startsWith('#/edit/')) {
+    const rawId = hash.slice('#/edit/'.length);
+    const editId = decodeURIComponent(rawId).trim();
+    if (editId) {
+      return { page: 'edit', editId };
+    }
+  }
+
+  return { page: 'map', editId: null };
+}
 
 export default function App() {
+  const [route, setRoute] = useState(parseRouteFromHash);
   const [reports, setReports] = useState([]);
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState('all');
+  const [selectedReport, setSelectedReport] = useState(null);
+  const [editingReport, setEditingReport] = useState(null);
+  const [deletingReportId, setDeletingReportId] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [userLocation, setUserLocation] = useState(null);
+  const [gpsStatus, setGpsStatus] = useState('idle');
+
+  const mapSectionRef = useRef(null);
+  const currentPage = route.page;
+
+  const navigateTo = useCallback((page, targetReport = null) => {
+    if (page === 'edit' && targetReport?.id) {
+      setEditingReport(targetReport);
+      setRoute({ page: 'edit', editId: targetReport.id });
+
+      if (typeof window !== 'undefined') {
+        const targetHash = `#/edit/${encodeURIComponent(targetReport.id)}`;
+        if (window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const targetPage = page === 'report' ? 'report' : 'map';
+    setEditingReport(null);
+    setRoute({ page: targetPage, editId: null });
+
+    if (typeof window !== 'undefined') {
+      const targetHash = targetPage === 'report' ? '#/lapor' : '#/';
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const handleHashChange = () => {
+      const nextRoute = parseRouteFromHash();
+      setRoute(nextRoute);
+      if (nextRoute.page !== 'edit') {
+        setEditingReport(null);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const requestUserLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('error');
+      return;
+    }
+
+    setGpsStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setGpsStatus('ready');
+      },
+      () => {
+        setGpsStatus('error');
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000,
+      }
+    );
+  }, []);
 
   const loadReports = useCallback(async () => {
     if (!isFirebaseConfigured) {
       setReports([]);
       setError('');
-      setLoading(false);
+      setIsLoading(false);
       return;
     }
 
-    setLoading(true);
+    setIsLoading(true);
     setError('');
     try {
       const data = await fetchReports();
@@ -37,13 +145,143 @@ export default function App() {
         err?.message || 'Gagal memuat laporan banjir dari layanan Firestore.'
       );
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadReports();
-  }, [loadReports]);
+    requestUserLocation();
+  }, [loadReports, requestUserLocation]);
+
+  // Periodically update clock and automatically purge reports older than 5 hours
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, EXPIRATION_CHECK_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (reports.length === 0) return;
+
+    const hasExpired = reports.some((item) => isReportExpired(item, nowMs));
+    if (!hasExpired) return;
+
+    let cancelled = false;
+
+    const cleanupExpired = async () => {
+      if (!isFirebaseConfigured) {
+        setReports((prev) => prev.filter((item) => !isReportExpired(item, nowMs)));
+        return;
+      }
+
+      const { activeReports, expiredIds } = await purgeExpiredReports(
+        reports,
+        nowMs
+      );
+      if (cancelled) return;
+
+      setReports(activeReports);
+      if (selectedReport?.id && expiredIds.includes(selectedReport.id)) {
+        setSelectedReport(null);
+      }
+      if (editingReport?.id && expiredIds.includes(editingReport.id)) {
+        setEditingReport(null);
+      }
+    };
+
+    cleanupExpired();
+    return () => {
+      cancelled = true;
+    };
+  }, [reports, nowMs, selectedReport, editingReport]);
+
+  const resolvedEditReport = useMemo(() => {
+    if (route.page !== 'edit' || !route.editId) {
+      return null;
+    }
+
+    const fromList = reports.find((item) => item.id === route.editId);
+    if (fromList) {
+      return fromList;
+    }
+
+    if (isLoading && editingReport?.id === route.editId) {
+      return editingReport;
+    }
+
+    return null;
+  }, [route, reports, isLoading, editingReport]);
+
+  const handleReportSuccess = useCallback(
+    async (createdReport) => {
+      setSelectedLevel('all');
+      setActionError('');
+      await loadReports();
+      if (createdReport) {
+        setSelectedReport(createdReport);
+      }
+      navigateTo('map');
+    },
+    [loadReports, navigateTo]
+  );
+
+  const handleEditSuccess = useCallback(
+    async (updatedReport) => {
+      setActionError('');
+      await loadReports();
+      if (updatedReport?.id) {
+        setSelectedReport((prev) =>
+          prev?.id === updatedReport.id ? { ...prev, ...updatedReport } : updatedReport
+        );
+      }
+      navigateTo('map');
+    },
+    [loadReports, navigateTo]
+  );
+
+  const handleDeleteReport = useCallback(
+    async (report) => {
+      if (!report?.id) return;
+      if (!isFirebaseConfigured) {
+        setActionError('Konfigurasi Firebase belum diisi (.env.local).');
+        return;
+      }
+
+      setDeletingReportId(report.id);
+      setActionError('');
+
+      try {
+        await deleteReport(report.id);
+        setReports((prev) => prev.filter((item) => item.id !== report.id));
+        if (selectedReport?.id === report.id) {
+          setSelectedReport(null);
+        }
+        if (editingReport?.id === report.id) {
+          setEditingReport(null);
+        }
+      } catch (err) {
+        setActionError(
+          err?.message || 'Gagal menghapus laporan banjir dari Firestore.'
+        );
+      } finally {
+        setDeletingReportId(null);
+      }
+    },
+    [selectedReport, editingReport]
+  );
+
+  const handleSelectReport = useCallback((report) => {
+    setSelectedReport(report);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      mapSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  }, []);
 
   const filterCounts = useMemo(() => {
     return reports.reduce(
@@ -64,46 +302,30 @@ export default function App() {
   }, [reports]);
 
   const filteredReports = useMemo(() => {
-    if (activeFilter === 'all') {
+    if (selectedLevel === 'all') {
       return reports;
     }
-    return reports.filter((report) => report.waterLevel === activeFilter);
-  }, [reports, activeFilter]);
+    return reports.filter((report) => report.waterLevel === selectedLevel);
+  }, [reports, selectedLevel]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#C8D9E6] text-[#111827]">
+    <div className="flex min-h-[100dvh] flex-col bg-[#C8D9E6] text-[#111827]">
       <Navbar
-        activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
-        onOpenReportModal={() => setIsReportModalOpen(true)}
+        currentPage={currentPage}
+        onNavigate={navigateTo}
+        activeFilter={selectedLevel}
+        onFilterChange={setSelectedLevel}
+        onOpenReportModal={() => navigateTo('report')}
         counts={filterCounts}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
-        <section className="animate-fade-up mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-[72ch]">
-            <p className="text-[0.75rem] font-medium uppercase tracking-widest text-[#263C59]">
-              Peta Banjir &amp; Genangan Real-Time
-            </p>
-            <h1 className="mt-1 text-[2.25rem] font-bold leading-tight tracking-tight text-[#111827]">
-              Pantau Kondisi Jalan Sebelum Melintas
-            </h1>
-            <p className="mt-2 text-[1rem] text-[#263C59]">
-              Informasi titik genangan dan ketinggian air yang dihimpun langsung dari warga di lapangan.
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 self-start rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-medium text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
-            <MapPin className="h-4 w-4 text-[#6D89A6]" aria-hidden="true" />
-            <span>Ditampilkan:</span>
-            <span className="font-mono font-semibold text-[#111827]">
-              {filteredReports.length}
-            </span>
-          </div>
-        </section>
-
+      <main
+        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-4 pt-6 sm:px-6 md:pb-6 ${
+          currentPage === 'map' ? 'pb-24' : 'pb-10'
+        }`}
+      >
         {!isFirebaseConfigured ? (
-          <div className="mb-6 flex items-start gap-3 rounded-[20px] border border-[#6D89A6]/40 bg-[#E6DED4] p-4 text-[0.875rem] text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+          <div className="mb-5 flex items-start gap-3 rounded-[20px] border border-[#6D89A6]/40 bg-[#E6DED4] p-4 text-[0.875rem] text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
             <AlertTriangle
               className="mt-0.5 h-5 w-5 shrink-0 text-[#6D89A6]"
               aria-hidden="true"
@@ -114,101 +336,158 @@ export default function App() {
               </p>
               <p className="mt-0.5">
                 Salin <code className="font-mono">.env.example</code> menjadi{' '}
-                <code className="font-mono">.env</code> dan lengkapi variabel{' '}
+                <code className="font-mono">.env.local</code> dan lengkapi variabel{' '}
                 <code className="font-mono">VITE_FIREBASE_*</code> untuk terhubung ke Firestore.
               </p>
             </div>
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <section className="animate-fade-up">
-            <FloodMap
-              reports={filteredReports}
-              selectedReport={selectedReport}
-              onSelectReport={setSelectedReport}
-            />
-          </section>
+        {currentPage === 'report' ? (
+          /* Halaman 2: Form Lapor Titik Banjir Baru */
+          <ReportPage
+            mode="create"
+            onBack={() => navigateTo('map')}
+            onSuccess={handleReportSuccess}
+            userLocation={userLocation}
+          />
+        ) : currentPage === 'edit' ? (
+          /* Halaman 3: Halaman Edit Laporan Banjir */
+          <ReportPage
+            mode="edit"
+            initialReport={resolvedEditReport}
+            isLoadingReport={isLoading && !resolvedEditReport}
+            onBack={() => navigateTo('map')}
+            onSuccess={handleEditSuccess}
+            userLocation={userLocation}
+          />
+        ) : (
+          /* Halaman 1: Peta Default Lokasi GPS + Daftar Laporan Terkini */
+          <>
+            <section className="animate-fade-up mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-[72ch]">
+                <p className="text-[0.75rem] font-medium uppercase tracking-widest text-[#263C59]">
+                  Peta Banjir &amp; Genangan Real-Time
+                </p>
+                <h1 className="mt-1 text-[1.75rem] font-bold leading-tight tracking-tight text-[#111827] md:text-[2.25rem]">
+                  Pantau Kondisi Jalan Sebelum Melintas
+                </h1>
+                <p className="mt-1.5 text-[0.95rem] text-[#263C59] md:text-[1rem]">
+                  Informasi titik genangan dan ketinggian air yang dihimpun langsung dari warga. Laporan otomatis terhapus setelah 5 jam.
+                </p>
+              </div>
 
-          <section className="animate-fade-up flex flex-col rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-6 shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
-            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#263C59]/10 pb-3">
-              <h2 className="text-[1.5rem] font-semibold text-[#111827]">
-                Laporan Terkini
-              </h2>
-              <button
-                type="button"
-                onClick={loadReports}
-                className="inline-flex items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] px-3 py-1.5 text-[0.75rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30"
+              <div className="inline-flex items-center gap-2 self-start rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-medium text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+                <MapPin className="h-4 w-4 text-[#6D89A6]" aria-hidden="true" />
+                <span>Ditampilkan:</span>
+                <span className="font-mono font-semibold text-[#111827]">
+                  {filteredReports.length}
+                </span>
+              </div>
+            </section>
+
+            {/* Responsive layout: Mobile = map top + list bottom; Desktop (>= 768px) = split-screen left scrollable list + right full map */}
+            <div className="grid grid-cols-1 gap-5 md:h-[calc(100dvh-13.5rem)] md:min-h-[540px] md:grid-cols-[minmax(330px,0.92fr)_1.45fr] lg:grid-cols-[420px_1fr]">
+              {/* Interactive Map (Top on mobile, Right full panel on desktop) */}
+              <section
+                ref={mapSectionRef}
+                aria-label="Peta interaktif titik banjir"
+                className="animate-fade-up order-1 md:order-2 md:h-full md:min-h-0"
               >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Muat Ulang
-              </button>
-            </div>
+                <FloodMap
+                  reports={filteredReports}
+                  selectedReport={selectedReport}
+                  onSelectReport={setSelectedReport}
+                  userLocation={userLocation}
+                  gpsStatus={gpsStatus}
+                  onRequestGps={requestUserLocation}
+                />
+              </section>
 
-            <ReportList
-              reports={filteredReports}
-              isLoading={loading}
-              error={error}
-              onRetry={
-                error || reports.length === 0
-                  ? loadReports
-                  : () => setActiveFilter('all')
-              }
-              onSelectReport={setSelectedReport}
-              selectedReport={selectedReport}
-              emptyMessage={
-                reports.length === 0
-                  ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
-                  : 'Belum ada laporan genangan pada kategori ini. Coba pilih filter lainnya atau muat ulang data.'
-              }
-            />
-          </section>
-        </div>
+              {/* Scrollable Report List Panel (Bottom on mobile, Left scrollable panel on desktop) */}
+              <section
+                aria-label="Daftar laporan banjir terkini"
+                className="animate-fade-up order-2 flex flex-col rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-5 shadow-[0_2px_12px_rgba(17,24,39,0.06)] md:order-1 md:h-full md:min-h-0"
+              >
+                <div className="mb-4 flex shrink-0 items-center justify-between gap-3 border-b border-[#263C59]/10 pb-3">
+                  <div>
+                    <h2 className="text-[1.35rem] font-semibold text-[#111827] md:text-[1.5rem]">
+                      Laporan Terkini
+                    </h2>
+                    <p className="text-[0.725rem] text-[#6D89A6]">
+                      Terhapus otomatis dalam 5 jam jika tidak dihapus manual
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={loadReports}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] px-3 py-1.5 text-[0.75rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Muat Ulang</span>
+                  </button>
+                </div>
+
+                {actionError ? (
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-start justify-between gap-2 rounded-[16px] border border-[#C24E4A]/45 bg-[#C24E4A]/12 px-3.5 py-2.5 text-[0.8rem] text-[#7B2825]"
+                  >
+                    <span>{actionError}</span>
+                    <button
+                      type="button"
+                      aria-label="Tutup pesan error"
+                      onClick={() => setActionError('')}
+                      className="rounded-full p-0.5 text-[#7B2825] hover:bg-[#C24E4A]/15"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <ReportList
+                    reports={filteredReports}
+                    isLoading={isLoading}
+                    error={error}
+                    onRetry={
+                      error || reports.length === 0
+                        ? loadReports
+                        : () => setSelectedLevel('all')
+                    }
+                    onSelectReport={handleSelectReport}
+                    onEditReport={(report) => {
+                      setActionError('');
+                      navigateTo('edit', report);
+                    }}
+                    onDeleteReport={handleDeleteReport}
+                    deletingReportId={deletingReportId}
+                    nowMs={nowMs}
+                    selectedReport={selectedReport}
+                    emptyMessage={
+                      reports.length === 0
+                        ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
+                        : 'Belum ada laporan genangan pada kategori ini. Coba pilih filter lainnya atau muat ulang data.'
+                    }
+                  />
+                </div>
+              </section>
+            </div>
+          </>
+        )}
       </main>
 
-      {isReportModalOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="report-modal-title"
-          className="fixed inset-0 z-[300] flex items-center justify-center bg-[#111827]/55 p-4 backdrop-blur-[2px]"
+      {/* Mobile Floating Action Button (+ Lapor -> Halaman 2) */}
+      {currentPage === 'map' ? (
+        <button
+          type="button"
+          onClick={() => navigateTo('report')}
+          aria-label="Buka halaman lapor titik banjir baru"
+          className="fixed right-5 bottom-5 z-[200] inline-flex items-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-3.5 text-[0.9rem] font-semibold text-[#E6DED4] shadow-[0_8px_24px_rgba(17,24,39,0.28)] ring-2 ring-[#E6DED4]/80 transition duration-200 ease-out hover:bg-[#1e3048] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6] md:hidden"
         >
-          <div className="animate-fade-up w-full max-w-md rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-6 shadow-[0_12px_32px_rgba(17,24,39,0.2)]">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[0.75rem] font-medium uppercase tracking-wider text-[#6D89A6]">
-                  Laporan Baru
-                </p>
-                <h2
-                  id="report-modal-title"
-                  className="mt-0.5 text-[1.5rem] font-semibold text-[#111827]"
-                >
-                  Lapor Titik Banjir
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup modal"
-                onClick={() => setIsReportModalOpen(false)}
-                className="rounded-[20px] border border-[#6D89A6]/35 p-2 text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/40"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="mt-3 text-[0.95rem] text-[#263C59]">
-              Formulir pengiriman laporan baru siap dihubungkan ke modal laporan pada tahap berikutnya.
-            </p>
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsReportModalOpen(false)}
-                className="rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#C8D9E6] transition duration-200 hover:bg-[#1e3048] active:-translate-y-[1px]"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Lapor</span>
+        </button>
       ) : null}
     </div>
   );
