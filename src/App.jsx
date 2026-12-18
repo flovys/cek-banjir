@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react';
 import FloodMap from './components/FloodMap';
+import ImagePreviewModal from './components/ImagePreviewModal';
 import Navbar from './components/Navbar';
 import ReportList from './components/ReportList';
 import ReportPage from './components/ReportPage';
@@ -50,6 +51,7 @@ export default function App() {
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedReport, setSelectedReport] = useState(null);
   const [editingReport, setEditingReport] = useState(null);
+  const [previewingReport, setPreviewingReport] = useState(null);
   const [deletingReportId, setDeletingReportId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [userLocation, setUserLocation] = useState(null);
@@ -190,13 +192,16 @@ export default function App() {
       if (editingReport?.id && expiredIds.includes(editingReport.id)) {
         setEditingReport(null);
       }
+      if (previewingReport?.id && expiredIds.includes(previewingReport.id)) {
+        setPreviewingReport(null);
+      }
     };
 
     cleanupExpired();
     return () => {
       cancelled = true;
     };
-  }, [reports, nowMs, selectedReport, editingReport]);
+  }, [reports, nowMs, selectedReport, editingReport, previewingReport]);
 
   const resolvedEditReport = useMemo(() => {
     if (route.page !== 'edit' || !route.editId) {
@@ -262,6 +267,9 @@ export default function App() {
         if (editingReport?.id === report.id) {
           setEditingReport(null);
         }
+        if (previewingReport?.id === report.id) {
+          setPreviewingReport(null);
+        }
       } catch (err) {
         setActionError(
           err?.message || 'Gagal menghapus laporan banjir dari Firestore.'
@@ -270,7 +278,7 @@ export default function App() {
         setDeletingReportId(null);
       }
     },
-    [selectedReport, editingReport]
+    [selectedReport, editingReport, previewingReport]
   );
 
   const handleSelectReport = useCallback((report) => {
@@ -407,7 +415,7 @@ export default function App() {
               {/* Scrollable Report List Panel (Bottom on mobile, Left scrollable panel on desktop) */}
               <section
                 aria-label="Daftar laporan banjir terkini"
-                className="animate-fade-up order-2 flex flex-col rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-5 shadow-[0_2px_12px_rgba(17,24,39,0.06)] md:order-1 md:h-full md:min-h-0"
+                className="animate-fade-up order-2 flex flex-col rounded-[20px] border border-[#263C59]/15 bg-[#E6DED4] p-3.5 shadow-[0_2px_12px_rgba(17,24,39,0.06)] sm:p-5 md:order-1 md:h-full md:min-h-0"
               >
                 <div className="mb-4 flex shrink-0 items-center justify-between gap-3 border-b border-[#263C59]/10 pb-3">
                   <div>
@@ -421,7 +429,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={loadReports}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] px-3 py-1.5 text-[0.75rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] px-3.5 py-2 text-[0.775rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Muat Ulang</span>
@@ -431,16 +439,16 @@ export default function App() {
                 {actionError ? (
                   <div
                     role="alert"
-                    className="mb-3 flex items-start justify-between gap-2 rounded-[16px] border border-[#C24E4A]/45 bg-[#C24E4A]/12 px-3.5 py-2.5 text-[0.8rem] text-[#7B2825]"
+                    className="mb-3 flex items-center justify-between gap-2 rounded-[16px] border border-[#C24E4A]/45 bg-[#C24E4A]/12 py-1.5 pr-1.5 pl-3.5 text-[0.8rem] text-[#7B2825]"
                   >
                     <span>{actionError}</span>
                     <button
                       type="button"
                       aria-label="Tutup pesan error"
                       onClick={() => setActionError('')}
-                      className="rounded-full p-0.5 text-[#7B2825] hover:bg-[#C24E4A]/15"
+                      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[#7B2825] hover:bg-[#C24E4A]/15"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 ) : null}
@@ -461,6 +469,7 @@ export default function App() {
                       navigateTo('edit', report);
                     }}
                     onDeleteReport={handleDeleteReport}
+                    onPreviewPhoto={setPreviewingReport}
                     deletingReportId={deletingReportId}
                     nowMs={nowMs}
                     selectedReport={selectedReport}
@@ -489,6 +498,12 @@ export default function App() {
           <span>Lapor</span>
         </button>
       ) : null}
+
+      <ImagePreviewModal
+        report={previewingReport}
+        onClose={() => setPreviewingReport(null)}
+        onFocusMap={handleSelectReport}
+      />
     </div>
   );
 }

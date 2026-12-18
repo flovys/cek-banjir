@@ -70,7 +70,7 @@ export default function ReportModal({
             aria-label="Tutup modal laporan"
             disabled={isSubmitting}
             onClick={onClose}
-            className="rounded-[20px] border border-[#AFC3D4]/30 p-2 text-[#E6DED4] transition duration-200 hover:bg-[#6D89A6]/35 focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[20px] border border-[#AFC3D4]/30 text-[#E6DED4] transition duration-200 hover:bg-[#6D89A6]/35 focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

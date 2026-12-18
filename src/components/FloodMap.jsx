@@ -43,16 +43,18 @@ function getMarkerIcon(waterLevel, isSelected = false) {
   }
 
   const { pinColor } = getWaterLevelMeta(waterLevel);
-  const width = isSelected ? 38 : 32;
-  const height = isSelected ? 48 : 40;
+  const svgWidth = isSelected ? 38 : 32;
+  const svgHeight = isSelected ? 48 : 40;
+  const boxWidth = Math.max(44, svgWidth);
+  const boxHeight = Math.max(44, svgHeight);
 
   const haloMarkup = isSelected
     ? `<circle cx="16" cy="15" r="14" fill="${pinColor}" fill-opacity="0.22" stroke="#263C59" stroke-width="1.5" />`
     : '';
 
   const html = `
-    <div style="width:${width}px;height:${height}px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 42" width="${width}" height="${height}" aria-hidden="true">
+    <div style="width:${boxWidth}px;height:${boxHeight}px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 42" width="${svgWidth}" height="${svgHeight}" aria-hidden="true">
         ${haloMarkup}
         <path
           d="M16 2C8.82 2 3 7.82 3 15c0 9.6 13 24.5 13 24.5S29 24.6 29 15C29 7.82 23.18 2 16 2z"
@@ -69,9 +71,9 @@ function getMarkerIcon(waterLevel, isSelected = false) {
   const icon = L.divIcon({
     html,
     className: 'coastal-flood-pin',
-    iconSize: [width, height],
-    iconAnchor: [width / 2, height - 2],
-    popupAnchor: [0, -(height - 6)],
+    iconSize: [boxWidth, boxHeight],
+    iconAnchor: [boxWidth / 2, boxHeight - 2],
+    popupAnchor: [0, -(boxHeight - 6)],
   });
 
   markerIconCache.set(cacheKey, icon);
@@ -80,14 +82,14 @@ function getMarkerIcon(waterLevel, isSelected = false) {
 
 const userLocationIcon = L.divIcon({
   html: `
-    <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;">
+    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
       <span style="position:absolute;width:24px;height:24px;border-radius:9999px;background:rgba(38,60,89,0.22);border:1.5px solid rgba(38,60,89,0.45);"></span>
       <span style="position:relative;width:12px;height:12px;border-radius:9999px;background:#263C59;border:2.5px solid #E6DED4;box-shadow:0 2px 6px rgba(17,24,39,0.35);"></span>
     </div>
   `,
   className: 'coastal-user-gps-pin',
-  iconSize: [26, 26],
-  iconAnchor: [13, 13],
+  iconSize: [44, 44],
+  iconAnchor: [22, 22],
   popupAnchor: [0, -14],
 });
 
@@ -202,9 +204,9 @@ function ReportPopupContent({ report, lat, lng }) {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
   return (
-    <div className="w-[240px] space-y-2.5 p-0.5 sm:w-[260px]">
+    <div className="w-[min(240px,calc(100vw-6rem))] space-y-2.5 p-0.5 sm:w-[260px]">
       <div className="space-y-1.5">
-        <h3 className="text-[0.95rem] font-bold leading-snug text-[#111827]">
+        <h3 className="break-words text-[0.95rem] font-bold leading-snug text-[#111827]">
           {report.locationName || 'Lokasi Genangan'}
         </h3>
 
@@ -236,7 +238,7 @@ function ReportPopupContent({ report, lat, lng }) {
       )}
 
       {report.description ? (
-        <p className="text-[0.825rem] leading-snug text-[#263C59]">
+        <p className="break-words text-[0.825rem] leading-snug text-[#263C59]">
           {report.description}
         </p>
       ) : null}
@@ -258,7 +260,7 @@ function ReportPopupContent({ report, lat, lng }) {
         href={googleMapsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex w-full items-center justify-center gap-2 rounded-[20px] bg-[#263C59] px-3.5 py-2.5 text-center text-[0.8rem] font-semibold !text-[#E6DED4] no-underline transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
+        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#263C59] px-3.5 py-2.5 text-center text-[0.8rem] font-semibold !text-[#E6DED4] no-underline transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
       >
         <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Buka Rute Alternatif di Google Maps</span>
@@ -405,7 +407,7 @@ export default function FloodMap({
           disabled={gpsStatus === 'locating'}
           aria-label="Pusatkan peta ke lokasi GPS saya"
           title="Pusatkan ke lokasi GPS saya"
-          className="pointer-events-auto absolute top-3 right-3 z-[20] inline-flex items-center gap-1.5 rounded-[20px] border border-[#263C59]/20 bg-[#E6DED4]/95 px-3 py-2 text-[0.75rem] font-semibold text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.14)] backdrop-blur-sm transition duration-200 hover:bg-[#E6DED4] hover:shadow-[0_6px_18px_rgba(17,24,39,0.16)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-wait disabled:opacity-75"
+          className="pointer-events-auto absolute top-3 right-3 z-[20] inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] border border-[#263C59]/20 bg-[#E6DED4]/95 px-3.5 py-2 text-[0.75rem] font-semibold text-[#263C59] shadow-[0_2px_12px_rgba(17,24,39,0.14)] backdrop-blur-sm transition duration-200 hover:bg-[#E6DED4] hover:shadow-[0_6px_18px_rgba(17,24,39,0.16)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-wait disabled:opacity-75"
         >
           {gpsStatus === 'locating' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -418,7 +420,7 @@ export default function FloodMap({
         {/* Corner Legend */}
         <aside
           aria-label="Legenda warna ketinggian air"
-          className="pointer-events-auto absolute bottom-3 left-3 z-[20] rounded-[20px] border border-[#263C59]/18 bg-[#E6DED4]/92 px-3.5 py-2.5 text-[#111827] shadow-[0_2px_12px_rgba(17,24,39,0.12)] backdrop-blur-sm"
+          className="pointer-events-auto absolute bottom-8 left-2.5 z-[20] rounded-[20px] border border-[#263C59]/18 bg-[#E6DED4]/92 px-3 py-2 text-[#111827] shadow-[0_2px_12px_rgba(17,24,39,0.12)] backdrop-blur-sm lg:bottom-3 lg:left-3 lg:px-3.5 lg:py-2.5"
         >
           <div className="mb-1.5 flex items-center gap-1.5 text-[0.7rem] font-medium uppercase tracking-wider text-[#263C59]">
             <Layers className="h-3.5 w-3.5 text-[#6D89A6]" aria-hidden="true" />

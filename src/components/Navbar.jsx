@@ -29,7 +29,7 @@ export default function Navbar({
         <button
           type="button"
           onClick={() => onNavigate('map')}
-          className="flex min-w-0 items-center gap-3 rounded-[20px] text-left transition duration-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
+          className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-[20px] py-1 text-left transition duration-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] border border-[#AFC3D4]/25 bg-[#6D89A6]/35 text-[#E6DED4]">
             <Waves className="h-5 w-5" aria-hidden="true" />
@@ -50,7 +50,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onNavigate('map')}
-              className="inline-flex items-center gap-1.5 rounded-[20px] bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Halaman 1: Peta</span>
@@ -59,7 +59,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={handleOpenReport}
-              className="inline-flex items-center gap-1.5 rounded-[20px] bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] bg-[#E6DED4] px-4 py-2.5 text-[0.875rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Lapor Banjir</span>
@@ -84,7 +84,7 @@ export default function Navbar({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onFilterChange(filter.value)}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[20px] border px-3.5 py-2 text-[0.875rem] transition duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-[#AFC3D4] focus:ring-offset-2 focus:ring-offset-[#263C59] ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[20px] border px-3.5 py-2 text-[0.875rem] transition duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-[#AFC3D4] focus:ring-offset-2 focus:ring-offset-[#263C59] ${
                     isActive
                       ? 'border-[#E6DED4] bg-[#E6DED4] font-medium text-[#263C59] shadow-[0_2px_10px_rgba(17,24,39,0.14)]'
                       : 'border-[#AFC3D4]/25 bg-[#6D89A6]/20 font-normal text-[#C8D9E6] hover:bg-[#6D89A6]/40 hover:text-[#E6DED4]'

@@ -27,7 +27,7 @@
     color: var(--color-accent);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   code,
@@ -103,4 +103,33 @@
 
 .leaflet-popup-tip {
   background-color: #E6DED4;
+}
+
+/* Ensure Leaflet interactive controls meet >= 44px touch targets */
+.leaflet-control-zoom a,
+.leaflet-touch .leaflet-control-zoom a {
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  font-size: 20px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  width: 44px !important;
+  height: 44px !important;
+  font-size: 20px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  color: #263C59 !important;
+}
+
+.leaflet-control-attribution {
+  max-width: calc(100% - 12px);
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

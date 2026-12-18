@@ -12,6 +12,7 @@ export default function ReportList({
   onSelectReport,
   onEditReport,
   onDeleteReport,
+  onPreviewPhoto,
   deletingReportId = null,
   nowMs,
   selectedReport = null,
@@ -61,6 +62,7 @@ export default function ReportList({
             onSelect={onSelectReport}
             onEdit={onEditReport}
             onDelete={onDeleteReport}
+            onPreviewPhoto={onPreviewPhoto}
           />
         </li>
       ))}

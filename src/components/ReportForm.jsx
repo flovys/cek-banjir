@@ -59,7 +59,7 @@ function getPickerMarkerIcon(waterLevel) {
 
   const { pinColor } = getWaterLevelMeta(key);
   const html = `
-    <div style="width:34px;height:42px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
+    <div style="width:44px;height:44px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 3px 6px rgba(17,24,39,0.28));">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 42" width="34" height="42" aria-hidden="true">
         <path
           d="M16 2C8.82 2 3 7.82 3 15c0 9.6 13 24.5 13 24.5S29 24.6 29 15C29 7.82 23.18 2 16 2z"
@@ -76,8 +76,8 @@ function getPickerMarkerIcon(waterLevel) {
   const icon = L.divIcon({
     html,
     className: 'coastal-picker-pin',
-    iconSize: [34, 42],
-    iconAnchor: [17, 40],
+    iconSize: [44, 44],
+    iconAnchor: [22, 42],
   });
 
   pickerIconCache.set(key, icon);
@@ -432,7 +432,7 @@ export default function ReportForm({
               }
             }}
             placeholder="Contoh: Jl. Ciledug Raya depan Pasar Lembang"
-            className={`w-full rounded-[20px] border bg-[#FAF7F2] px-4 py-2.5 text-[0.95rem] text-[#111827] placeholder:text-[#6D89A6] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
+            className={`min-h-[44px] w-full rounded-[20px] border bg-[#FAF7F2] px-4 py-2.5 text-[0.95rem] text-[#111827] placeholder:text-[#6D89A6] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
               fieldErrors.locationName
                 ? 'border-[#C24E4A]'
                 : 'border-[#6D89A6]/50'
@@ -532,7 +532,7 @@ export default function ReportForm({
                 type="button"
                 onClick={handleGetCurrentLocation}
                 disabled={isLocating || isSubmitting}
-                className="inline-flex items-center gap-1.5 rounded-[20px] bg-[#263C59] px-3.5 py-2 text-[0.8rem] font-semibold text-[#E6DED4] transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] bg-[#263C59] px-4 py-2 text-[0.8rem] font-semibold text-[#E6DED4] transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLocating ? (
                   <Loader2
@@ -551,7 +551,7 @@ export default function ReportForm({
                 type="button"
                 onClick={() => setShowMiniMap((prev) => !prev)}
                 aria-expanded={showMiniMap}
-                className="inline-flex items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-3.5 py-1.5 text-[0.8rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/35 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-4 py-2 text-[0.8rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/35 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4]"
               >
                 <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -579,7 +579,7 @@ export default function ReportForm({
                   setFieldErrors((prev) => ({ ...prev, coordinates: '' }));
                 }}
                 placeholder="-6.241500"
-                className={`w-full rounded-[20px] border bg-[#FAF7F2] px-3.5 py-2 font-mono text-[0.85rem] text-[#111827] placeholder:text-[#6D89A6]/80 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
+                className={`min-h-[44px] w-full rounded-[20px] border bg-[#FAF7F2] px-3.5 py-2 font-mono text-[0.85rem] text-[#111827] placeholder:text-[#6D89A6]/80 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
                   fieldErrors.coordinates
                     ? 'border-[#C24E4A]'
                     : 'border-[#6D89A6]/50'
@@ -604,7 +604,7 @@ export default function ReportForm({
                   setFieldErrors((prev) => ({ ...prev, coordinates: '' }));
                 }}
                 placeholder="106.662100"
-                className={`w-full rounded-[20px] border bg-[#FAF7F2] px-3.5 py-2 font-mono text-[0.85rem] text-[#111827] placeholder:text-[#6D89A6]/80 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
+                className={`min-h-[44px] w-full rounded-[20px] border bg-[#FAF7F2] px-3.5 py-2 font-mono text-[0.85rem] text-[#111827] placeholder:text-[#6D89A6]/80 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] ${
                   fieldErrors.coordinates
                     ? 'border-[#C24E4A]'
                     : 'border-[#6D89A6]/50'
@@ -768,17 +768,17 @@ export default function ReportForm({
                   </span>
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <label
                     htmlFor="report-photo"
-                    className="cursor-pointer rounded-[20px] border border-[#6D89A6]/50 px-3 py-1 text-[0.75rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#C8D9E6]/50"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[20px] border border-[#6D89A6]/50 px-3.5 py-2 text-[0.775rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#C8D9E6]/50"
                   >
                     Ganti Foto
                   </label>
                   <button
                     type="button"
                     onClick={handleRemovePhoto}
-                    className="inline-flex items-center gap-1 rounded-[20px] border border-[#C24E4A]/40 px-3 py-1 text-[0.75rem] font-medium text-[#7B2825] transition duration-200 hover:bg-[#C24E4A]/15"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[20px] border border-[#C24E4A]/40 px-3.5 py-2 text-[0.775rem] font-medium text-[#7B2825] transition duration-200 hover:bg-[#C24E4A]/15"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Hapus</span>
@@ -802,7 +802,7 @@ export default function ReportForm({
           type="button"
           disabled={isSubmitting}
           onClick={onCancel}
-          className="rounded-[20px] border-[1.5px] border-[#6D89A6] px-5 py-2.5 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-[20px] border-[1.5px] border-[#6D89A6] px-5 py-2.5 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/30 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {cancelLabel}
         </button>
@@ -810,7 +810,7 @@ export default function ReportForm({
         <button
           type="submit"
           disabled={isSubmitting || isProcessingPhoto}
-          className="inline-flex items-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#E6DED4] transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-65"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#E6DED4] transition duration-200 ease-out hover:bg-[#1e3048] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#E6DED4] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {isSubmitting ? (
             <>

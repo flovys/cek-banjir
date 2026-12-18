@@ -25,7 +25,7 @@ export default function ReportPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-4 py-2 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/40 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-4 py-2 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/40 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Kembali ke Peta</span>
@@ -50,7 +50,7 @@ export default function ReportPage({
       </div>
 
       <div className="overflow-hidden rounded-[20px] border border-[#263C59]/18 bg-[#E6DED4] shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
-        <div className="border-b border-[#263C59]/12 bg-[#263C59] px-6 py-5 text-[#C8D9E6]">
+        <div className="border-b border-[#263C59]/12 bg-[#263C59] px-4 py-4 text-[#C8D9E6] sm:px-6 sm:py-5">
           <p className="text-[0.75rem] font-medium uppercase tracking-widest text-[#AFC3D4]">
             {isEditMode
               ? 'Perbarui Data Lapangan'
@@ -69,7 +69,7 @@ export default function ReportPage({
           </p>
         </div>
 
-        <div className="p-6 sm:p-7">
+        <div className="p-4 sm:p-7">
           {isEditMode && isLoadingReport ? (
             <StatusState
               type="loading"
@@ -89,7 +89,7 @@ export default function ReportPage({
               <button
                 type="button"
                 onClick={onBack}
-                className="mt-5 inline-flex items-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#E6DED4] transition duration-200 hover:bg-[#1e3048]"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-2.5 text-[0.875rem] font-semibold text-[#E6DED4] transition duration-200 hover:bg-[#1e3048]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Kembali ke Halaman 1</span>
