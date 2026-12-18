@@ -93,12 +93,23 @@
   z-index: 10;
 }
 
+.leaflet-popup {
+  transform-origin: center bottom;
+}
+
 .leaflet-popup-content-wrapper {
   border-radius: 20px;
   background-color: #E6DED4;
   color: #111827;
   box-shadow: 0 2px 12px rgba(17, 24, 39, 0.12);
   border: 1px solid rgba(38, 60, 89, 0.16);
+  transform: none !important;
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem);
+}
+
+.leaflet-popup-content {
+  box-sizing: border-box;
 }
 
 .leaflet-popup-tip {

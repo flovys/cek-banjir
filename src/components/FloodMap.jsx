@@ -25,11 +25,7 @@ const DEFAULT_ZOOM = 13;
 const USER_GPS_ZOOM = 15;
 const SELECTED_ZOOM = 16;
 
-const LEGEND_ITEMS = [
-  { key: 'semata_kaki', colorLabel: 'Pin Hijau' },
-  { key: 'selutut', colorLabel: 'Pin Oranye' },
-  { key: 'tidak_bisa_lewat', colorLabel: 'Pin Merah' },
-];
+const LEGEND_ITEMS = ['semata_kaki', 'selutut', 'tidak_bisa_lewat'];
 
 const markerIconCache = new Map();
 
@@ -204,9 +200,9 @@ function ReportPopupContent({ report, lat, lng }) {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
   return (
-    <div className="w-[min(240px,calc(100vw-6rem))] space-y-2.5 p-0.5 sm:w-[260px]">
+    <div className="w-[240px] max-w-full space-y-2.5 p-0.5 sm:w-[260px]">
       <div className="space-y-1.5">
-        <h3 className="break-words text-[0.95rem] font-bold leading-snug text-[#111827]">
+        <h3 className="break-words pr-5 text-[0.95rem] font-bold leading-snug text-[#111827]">
           {report.locationName || 'Lokasi Genangan'}
         </h3>
 
@@ -356,7 +352,7 @@ export default function FloodMap({
               position={[userLocation.lat, userLocation.lng]}
               icon={userLocationIcon}
             >
-              <Popup>
+              <Popup maxWidth={280} minWidth={240} autoPanPadding={[16, 16]}>
                 <div className="space-y-1 p-0.5 text-[0.8rem] text-[#111827]">
                   <p className="font-semibold">Lokasi GPS Anda</p>
                   <p className="font-mono text-[0.72rem] text-[#263C59]">
@@ -392,7 +388,7 @@ export default function FloodMap({
                   },
                 }}
               >
-                <Popup>
+                <Popup maxWidth={280} minWidth={240} autoPanPadding={[16, 16]}>
                   <ReportPopupContent report={report} lat={lat} lng={lng} />
                 </Popup>
               </Marker>
@@ -427,7 +423,7 @@ export default function FloodMap({
             <span>Keterangan Pin</span>
           </div>
           <ul className="space-y-1 text-[0.75rem]">
-            {LEGEND_ITEMS.map(({ key, colorLabel }) => {
+            {LEGEND_ITEMS.map((key) => {
               const meta = WATER_LEVEL_META[key];
               return (
                 <li key={key} className="flex items-center gap-2">
@@ -437,9 +433,6 @@ export default function FloodMap({
                   />
                   <span className="font-medium text-[#111827]">
                     {meta.label}
-                  </span>
-                  <span className="hidden text-[#6D89A6] sm:inline">
-                    ({colorLabel})
                   </span>
                 </li>
               );
