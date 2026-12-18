@@ -11,6 +11,8 @@ export default function ReportModal({
   onClose = () => {},
   onSuccess = () => {},
   initialUserLocation = null,
+  currentUser = null,
+  isAdmin = false,
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetTrigger, setResetTrigger] = useState(0);
@@ -86,6 +88,8 @@ export default function ReportModal({
           initialUserLocation={initialUserLocation}
           resetTrigger={resetTrigger}
           onSubmittingChange={setIsSubmitting}
+          currentUser={currentUser}
+          isAdmin={isAdmin}
           className="flex-1 overflow-y-auto px-6 py-5"
         />
       </div>

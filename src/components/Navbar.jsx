@@ -1,5 +1,33 @@
-import { ArrowLeft, Plus, Waves } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Loader2, LogOut, Plus, User, Waves } from 'lucide-react';
 import { WATER_LEVEL_FILTERS } from '../constants/waterLevels';
+
+function GoogleIcon() {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.5c-.2 1.2-1.5 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.3-.2-2H12z"
+      />
+      <path
+        fill="#34A853"
+        d="M3.2 7.3l3.2 2.3C7.3 7.4 9.5 6 12 6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 8.1 2 4.8 4.2 3.2 7.3z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M12 22c2.6 0 4.9-.9 6.5-2.4l-3-2.5c-.8.6-1.9 1-3.5 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5C4.8 19.7 8.1 22 12 22z"
+      />
+      <path
+        fill="#4285F4"
+        d="M21.6 12.2c0-.7-.1-1.3-.2-2H12v3.9h5.5c-.3 1.4-1.1 2.5-2 3.1l3 2.5c1.8-1.6 3.1-4.1 3.1-7.5z"
+      />
+    </svg>
+  );
+}
 
 export default function Navbar({
   currentPage = 'map',
@@ -8,8 +36,18 @@ export default function Navbar({
   onFilterChange = () => {},
   onOpenReportModal,
   counts,
+  currentUser = null,
+  isAdmin = false,
+  isLoggingIn = false,
+  onLogin = () => {},
+  onLogout = () => {},
 }) {
   const isSubPage = currentPage === 'report' || currentPage === 'edit';
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [currentUser?.photoURL]);
 
   const handleOpenReport = () => {
     if (typeof onOpenReportModal === 'function') {
@@ -18,6 +56,11 @@ export default function Navbar({
     }
     onNavigate('report');
   };
+
+  const displayName =
+    currentUser?.displayName ||
+    currentUser?.email?.split('@')[0] ||
+    'Warga';
 
   return (
     <header className="sticky top-0 z-[100] border-b border-[#AFC3D4]/20 bg-[#263C59] text-[#C8D9E6]">
@@ -44,8 +87,62 @@ export default function Navbar({
           </div>
         </button>
 
-        {/* Page Switcher / Primary CTA Button */}
-        <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
+        {/* Auth Controls & Page Switcher / Primary CTA Button */}
+        <div className="order-2 flex flex-wrap items-center justify-end gap-2 lg:order-3">
+          {currentUser ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex min-h-[44px] items-center gap-2 rounded-[20px] border border-[#AFC3D4]/25 bg-[#6D89A6]/20 px-2.5 py-1.5 text-[#E6DED4]">
+                {currentUser.photoURL && !avatarFailed ? (
+                  <img
+                    src={currentUser.photoURL}
+                    alt={`Foto profil ${displayName}`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="h-7 w-7 shrink-0 rounded-full border border-[#E6DED4]/45 object-cover"
+                  />
+                ) : (
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E6DED4]/35 bg-[#263C59] text-[#E6DED4]">
+                    <User className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="max-w-[96px] truncate text-[0.8rem] font-medium text-[#E6DED4] sm:max-w-[130px]">
+                  {displayName}
+                </span>
+                {isAdmin ? (
+                  <span className="rounded-[20px] bg-[#E6DED4] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-[#263C59]">
+                    Admin
+                  </span>
+                ) : null}
+              </div>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                aria-label="Keluar dari akun Google"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[20px] border border-[#AFC3D4]/30 bg-[#263C59] px-3 py-2 text-[0.8rem] font-medium text-[#E6DED4] transition duration-200 ease-out hover:bg-[#6D89A6]/35 focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59]"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onLogin}
+              disabled={isLoggingIn}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[20px] border border-[#E6DED4]/50 bg-[#263C59] px-3.5 py-2 text-[0.825rem] font-semibold text-[#E6DED4] transition duration-200 ease-out hover:border-[#E6DED4] hover:bg-[#E6DED4]/12 active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59] disabled:cursor-wait disabled:opacity-70"
+            >
+              {isLoggingIn ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E6DED4]">
+                  <GoogleIcon />
+                </span>
+              )}
+              <span>{isLoggingIn ? 'Menghubungkan...' : 'Masuk Google'}</span>
+            </button>
+          )}
+
           {isSubPage ? (
             <button
               type="button"

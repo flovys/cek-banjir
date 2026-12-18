@@ -75,8 +75,15 @@ export async function fetchReports() {
  * @param {number} data.lng
  * @param {string} [data.imageUrl]
  * @param {string} [data.timestampText]
+ * @param {Object} user
  */
-export async function createReport(data) {
+export async function createReport(data, user) {
+  if (!user?.uid) {
+    throw new Error(
+      'Anda harus login dengan Google terlebih dahulu untuk mengirim laporan.'
+    );
+  }
+
   if (!WATER_LEVELS.includes(data.waterLevel)) {
     throw new Error(
       `Invalid waterLevel "${data.waterLevel}". Expected one of: ${WATER_LEVELS.join(', ')}`
@@ -93,6 +100,9 @@ export async function createReport(data) {
     lng: Number(data.lng),
     imageUrl: data.imageUrl ?? '',
     timestampText: data.timestampText ?? '',
+    userId: user.uid,
+    userName: user.displayName || 'Warga',
+    userEmail: user.email || '',
     createdAt: serverTimestamp(),
     expiresAt,
   };

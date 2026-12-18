@@ -8,10 +8,12 @@ import {
   Pencil,
   Timer,
   Trash2,
+  User,
   ZoomIn,
 } from 'lucide-react';
 import { getWaterLevelMeta } from '../constants/waterLevels';
 import {
+  canManageReport,
   formatRemainingTime,
   formatReportTimestamp,
   getReportPhotoUrl,
@@ -26,6 +28,8 @@ export default function ReportCard({
   isSelected = false,
   isDeleting = false,
   nowMs,
+  currentUser = null,
+  isAdmin = false,
   onSelect,
   onEdit,
   onDelete,
@@ -51,6 +55,13 @@ export default function ReportCard({
   const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lng);
   const timestampLabel = formatReportTimestamp(report);
   const remainingLabel = formatRemainingTime(report, nowMs);
+  const canModify = canManageReport(report, currentUser, isAdmin);
+
+  useEffect(() => {
+    if (!canModify) {
+      setConfirmingDelete(false);
+    }
+  }, [canModify]);
 
   const handleConfirmDelete = async () => {
     if (typeof onDelete !== 'function') return;
@@ -133,6 +144,14 @@ export default function ReportCard({
         </span>
       </div>
 
+      {/* Reporter name */}
+      {report?.userName ? (
+        <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 text-[0.75rem] font-medium text-[#263C59]/80">
+          <User className="h-3.5 w-3.5 shrink-0 text-[#6D89A6]" aria-hidden="true" />
+          <span className="truncate">Pelapor: {report.userName}</span>
+        </p>
+      ) : null}
+
       {/* Short description */}
       {report?.description ? (
         <p className="mt-2 line-clamp-2 break-words text-[0.875rem] leading-relaxed text-[#263C59]">
@@ -150,7 +169,7 @@ export default function ReportCard({
           </span>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {typeof onEdit === 'function' ? (
+            {canModify && typeof onEdit === 'function' ? (
               <button
                 type="button"
                 onClick={() => onEdit(report)}
@@ -163,7 +182,7 @@ export default function ReportCard({
               </button>
             ) : null}
 
-            {typeof onDelete === 'function' && !confirmingDelete ? (
+            {canModify && typeof onDelete === 'function' && !confirmingDelete ? (
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
@@ -193,7 +212,7 @@ export default function ReportCard({
         </div>
 
         {/* Inline delete confirmation bar */}
-        {confirmingDelete ? (
+        {canModify && confirmingDelete ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[#C24E4A]/40 bg-[#C24E4A]/12 px-3 py-2 text-[0.775rem] text-[#7B2825]">
             <span className="font-medium">Hapus laporan ini?</span>
             <div className="flex items-center gap-1.5">

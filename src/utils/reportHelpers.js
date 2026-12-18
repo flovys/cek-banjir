@@ -124,3 +124,13 @@ export function formatReportTimestamp(report) {
 export function getReportPhotoUrl(report) {
   return report?.imageUrl || report?.photoUrl || report?.thumbnailUrl || '';
 }
+
+/**
+ * Returns true if the current user is allowed to edit or delete the given report.
+ */
+export function canManageReport(report, currentUser, isAdmin = false) {
+  return Boolean(
+    currentUser &&
+      (isAdmin || (report?.userId && currentUser.uid === report.userId))
+  );
+}

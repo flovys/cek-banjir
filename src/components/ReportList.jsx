@@ -16,6 +16,8 @@ export default function ReportList({
   deletingReportId = null,
   nowMs,
   selectedReport = null,
+  currentUser = null,
+  isAdmin = false,
   emptyMessage,
 }) {
   if (isLoading) {
@@ -59,6 +61,8 @@ export default function ReportList({
               deletingReportId && deletingReportId === report.id
             )}
             nowMs={nowMs}
+            currentUser={currentUser}
+            isAdmin={isAdmin}
             onSelect={onSelectReport}
             onEdit={onEditReport}
             onDelete={onDeleteReport}

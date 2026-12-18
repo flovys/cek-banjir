@@ -35,7 +35,7 @@ import {
   getDataUrlByteSize,
   processReportImage,
 } from '../utils/imageHelper';
-import { getReportPhotoUrl } from '../utils/reportHelpers';
+import { getReportPhotoUrl, canManageReport } from '../utils/reportHelpers';
 
 const DEFAULT_MAP_CENTER = [-6.2415, 106.6621];
 const MINI_MAP_ZOOM = 15;
@@ -125,6 +125,8 @@ export default function ReportForm({
   initialUserLocation = null,
   resetTrigger = 0,
   onSubmittingChange,
+  currentUser = null,
+  isAdmin = false,
   className = '',
 }) {
   const isEditMode = Boolean(initialReport?.id);
@@ -356,6 +358,20 @@ export default function ReportForm({
       return;
     }
 
+    if (!isEditMode && !currentUser?.uid) {
+      setSubmitError(
+        'Silakan masuk dengan akun Google terlebih dahulu untuk mengirim laporan.'
+      );
+      return;
+    }
+
+    if (isEditMode && !canManageReport(initialReport, currentUser, isAdmin)) {
+      setSubmitError(
+        'Anda tidak memiliki izin untuk mengedit laporan banjir ini.'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -374,7 +390,7 @@ export default function ReportForm({
 
       const savedReport = isEditMode
         ? await updateReport(initialReport.id, payload)
-        : await createReport(payload);
+        : await createReport(payload, currentUser);
 
       await onSuccess(savedReport);
     } catch (err) {

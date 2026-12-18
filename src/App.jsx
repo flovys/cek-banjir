@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
   AlertTriangle,
   MapPin,
   Plus,
@@ -11,15 +16,28 @@ import ImagePreviewModal from './components/ImagePreviewModal';
 import Navbar from './components/Navbar';
 import ReportList from './components/ReportList';
 import ReportPage from './components/ReportPage';
-import { isFirebaseConfigured } from './services/firebase';
+import {
+  auth,
+  googleProvider,
+  isFirebaseConfigured,
+} from './services/firebase';
 import {
   deleteReport,
   fetchReports,
   purgeExpiredReports,
 } from './services/reportService';
-import { isReportExpired } from './utils/reportHelpers';
+import { canManageReport, isReportExpired } from './utils/reportHelpers';
 
 const EXPIRATION_CHECK_INTERVAL_MS = 30 * 1000;
+const ADMIN_EMAILS = (import.meta.env.VITE_ADMIN_EMAILS || '')
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
+
+function isAdminEmail(email) {
+  if (!email) return false;
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
 
 function parseRouteFromHash() {
   if (typeof window === 'undefined') {
@@ -56,9 +74,13 @@ export default function App() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [userLocation, setUserLocation] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('idle');
+  const [user, setUser] = useState(null);
+  const [isAuthReady, setIsAuthReady] = useState(!isFirebaseConfigured);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const mapSectionRef = useRef(null);
   const currentPage = route.page;
+  const isAdmin = useMemo(() => isAdminEmail(user?.email), [user]);
 
   const navigateTo = useCallback((page, targetReport = null) => {
     if (page === 'edit' && targetReport?.id) {
@@ -102,6 +124,111 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setIsAuthReady(true);
+      return undefined;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setIsAuthReady(true);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const loginWithGoogle = useCallback(async () => {
+    if (!isFirebaseConfigured) {
+      setActionError('Konfigurasi Firebase belum diisi (.env.local).');
+      return null;
+    }
+
+    setIsLoggingIn(true);
+    setActionError('');
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      setUser(result.user);
+      return result.user;
+    } catch (err) {
+      if (
+        err?.code !== 'auth/popup-closed-by-user' &&
+        err?.code !== 'auth/cancelled-popup-request'
+      ) {
+        setActionError(err?.message || 'Gagal masuk menggunakan akun Google.');
+      }
+      return null;
+    } finally {
+      setIsLoggingIn(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    if (!isFirebaseConfigured) {
+      setUser(null);
+      return;
+    }
+
+    setActionError('');
+    try {
+      await signOut(auth);
+      setUser(null);
+      if (currentPage === 'report' || currentPage === 'edit') {
+        navigateTo('map');
+      }
+    } catch (err) {
+      setActionError(err?.message || 'Gagal keluar dari akun.');
+    }
+  }, [currentPage, navigateTo]);
+
+  const handleOpenReport = useCallback(async () => {
+    if (!user) {
+      const signedInUser = await loginWithGoogle();
+      if (!signedInUser) {
+        setActionError(
+          (prev) =>
+            prev ||
+            'Silakan masuk dengan Google terlebih dahulu untuk melapor banjir.'
+        );
+        return;
+      }
+    }
+
+    setActionError('');
+    navigateTo('report');
+  }, [user, loginWithGoogle, navigateTo]);
+
+  const handleEditReport = useCallback(
+    async (report) => {
+      if (!report?.id) return;
+
+      let activeUser = user;
+      if (!activeUser) {
+        activeUser = await loginWithGoogle();
+        if (!activeUser) {
+          setActionError(
+            (prev) =>
+              prev ||
+              'Silakan masuk dengan Google terlebih dahulu untuk mengedit laporan.'
+          );
+          return;
+        }
+      }
+
+      const activeIsAdmin = isAdminEmail(activeUser?.email);
+      if (!canManageReport(report, activeUser, activeIsAdmin)) {
+        setActionError(
+          'Anda tidak memiliki izin untuk mengedit laporan ini.'
+        );
+        return;
+      }
+
+      setActionError('');
+      navigateTo('edit', report);
+    },
+    [user, loginWithGoogle, navigateTo]
+  );
 
   const requestUserLocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -254,6 +381,18 @@ export default function App() {
         setActionError('Konfigurasi Firebase belum diisi (.env.local).');
         return;
       }
+      if (!user) {
+        setActionError(
+          'Silakan masuk dengan Google terlebih dahulu untuk menghapus laporan.'
+        );
+        return;
+      }
+      if (!canManageReport(report, user, isAdmin)) {
+        setActionError(
+          'Anda tidak memiliki izin untuk menghapus laporan ini.'
+        );
+        return;
+      }
 
       setDeletingReportId(report.id);
       setActionError('');
@@ -278,7 +417,7 @@ export default function App() {
         setDeletingReportId(null);
       }
     },
-    [selectedReport, editingReport, previewingReport]
+    [user, isAdmin, selectedReport, editingReport, previewingReport]
   );
 
   const handleSelectReport = useCallback((report) => {
@@ -323,8 +462,13 @@ export default function App() {
         onNavigate={navigateTo}
         activeFilter={selectedLevel}
         onFilterChange={setSelectedLevel}
-        onOpenReportModal={() => navigateTo('report')}
+        onOpenReportModal={handleOpenReport}
         counts={filterCounts}
+        currentUser={user}
+        isAdmin={isAdmin}
+        isLoggingIn={isLoggingIn}
+        onLogin={loginWithGoogle}
+        onLogout={logout}
       />
 
       <main
@@ -358,6 +502,12 @@ export default function App() {
             onBack={() => navigateTo('map')}
             onSuccess={handleReportSuccess}
             userLocation={userLocation}
+            currentUser={user}
+            isAdmin={isAdmin}
+            isAuthReady={isAuthReady}
+            isLoggingIn={isLoggingIn}
+            authError={actionError}
+            onLogin={loginWithGoogle}
           />
         ) : currentPage === 'edit' ? (
           /* Halaman 3: Halaman Edit Laporan Banjir */
@@ -368,6 +518,12 @@ export default function App() {
             onBack={() => navigateTo('map')}
             onSuccess={handleEditSuccess}
             userLocation={userLocation}
+            currentUser={user}
+            isAdmin={isAdmin}
+            isAuthReady={isAuthReady}
+            isLoggingIn={isLoggingIn}
+            authError={actionError}
+            onLogin={loginWithGoogle}
           />
         ) : (
           /* Halaman 1: Peta Default Lokasi GPS + Daftar Laporan Terkini */
@@ -464,15 +620,14 @@ export default function App() {
                         : () => setSelectedLevel('all')
                     }
                     onSelectReport={handleSelectReport}
-                    onEditReport={(report) => {
-                      setActionError('');
-                      navigateTo('edit', report);
-                    }}
+                    onEditReport={handleEditReport}
                     onDeleteReport={handleDeleteReport}
                     onPreviewPhoto={setPreviewingReport}
                     deletingReportId={deletingReportId}
                     nowMs={nowMs}
                     selectedReport={selectedReport}
+                    currentUser={user}
+                    isAdmin={isAdmin}
                     emptyMessage={
                       reports.length === 0
                         ? 'Belum ada laporan genangan pada kategori ini. Saat laporan dari warga masuk, titik lokasi akan tampil di peta.'
@@ -490,7 +645,7 @@ export default function App() {
       {currentPage === 'map' ? (
         <button
           type="button"
-          onClick={() => navigateTo('report')}
+          onClick={handleOpenReport}
           aria-label="Buka halaman lapor titik banjir baru"
           className="fixed right-5 bottom-5 z-[200] inline-flex items-center gap-2 rounded-[20px] bg-[#263C59] px-5 py-3.5 text-[0.9rem] font-semibold text-[#E6DED4] shadow-[0_8px_24px_rgba(17,24,39,0.28)] ring-2 ring-[#E6DED4]/80 transition duration-200 ease-out hover:bg-[#1e3048] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6] md:hidden"
         >
