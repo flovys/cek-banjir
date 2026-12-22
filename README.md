@@ -1,4 +1,4 @@
-# CekBan (Cek Banjir)
+# Cek Banjir
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
@@ -12,6 +12,7 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 ## Daftar Isi
 
 - [Deskripsi Aplikasi](#deskripsi-aplikasi)
+- [Screenshot](#screenshot)
 - [Fitur Utama](#fitur-utama)
 - [Tech Stack](#tech-stack)
 - [Prasyarat](#prasyarat)
@@ -25,9 +26,20 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 
 ## Deskripsi Aplikasi
 
-**CekBan** menghimpun laporan langsung dari warga di lapangan lengkap dengan kategori ketinggian air, deskripsi kondisi, identitas pelapor, foto ber-watermark waktu, serta titik koordinat GPS pada peta interaktif. Data laporan disimpan di Cloud Firestore (`flood_reports`) dan ditampilkan secara sinkron pada daftar laporan serta peta OpenStreetMap.
+**Cek Banjir** menghimpun laporan langsung dari warga di lapangan lengkap dengan kategori ketinggian air, deskripsi kondisi, identitas pelapor, foto ber-watermark waktu, serta titik koordinat GPS pada peta interaktif. Data laporan disimpan di Cloud Firestore (`flood_reports`) dan ditampilkan secara sinkron pada daftar laporan serta peta OpenStreetMap.
 
 Dengan adanya sistem kedaluwarsa otomatis 5 jam dan rute alternatif Google Maps, pengguna dapat memperoleh informasi genangan yang selalu relevan dan mengambil keputusan rute perjalanan dengan lebih aman.
+
+## Screenshot
+
+### Halaman Utama (`#/`)
+![Halaman Utama CekBan](screenshots/halaman-utama.png)
+
+### Halaman Lapor Titik Banjir (`#/lapor`)
+![Halaman Lapor Titik Banjir](screenshots/halaman-lapor-titik-banjir.png)
+
+### Halaman Edit Laporan Banjir (`#/edit/:id`)
+![Halaman Edit Laporan Banjir](screenshots/halaman-edit-laporan-banjir.png)
 
 ## Fitur Utama
 
@@ -210,5 +222,5 @@ Proyek ini menggunakan **MIT License** untuk keperluan edukasi, pengembangan kom
 
 ## Kontak & Pengembang
 
-- **Pengembang**: Fikri Alvian, Mikael Benedictus, Izzudin
+- **Pengembang**: Fikri Alvian, Mikael Benedictus, Izzudin Alqosam
 - **Repositori**: [https://github.com/flovys/cek-banjir](https://github.com/flovys/cek-banjir)
