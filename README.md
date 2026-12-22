@@ -1,10 +1,33 @@
 # CekBan (Cek Banjir)
 
-Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk membantu warga memeriksa kondisi jalan secara real-time sebelum melintas.
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-11-FFCA28?logo=firebase&logoColor=black)
+![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk membantu warga memeriksa kondisi jalan secara *real-time* sebelum melintas.
+
+## Daftar Isi
+
+- [Deskripsi Aplikasi](#deskripsi-aplikasi)
+- [Fitur Utama](#fitur-utama)
+- [Tech Stack](#tech-stack)
+- [Prasyarat](#prasyarat)
+- [Instalasi & Konfigurasi](#instalasi--konfigurasi)
+- [Cara Penggunaan](#cara-penggunaan)
+- [Struktur Proyek](#struktur-proyek)
+- [Pengujian & Build](#pengujian--build)
+- [Kontribusi](#kontribusi)
+- [Lisensi](#lisensi)
+- [Kontak & Pengembang](#kontak--pengembang)
 
 ## Deskripsi Aplikasi
 
 **CekBan** menghimpun laporan langsung dari warga di lapangan lengkap dengan kategori ketinggian air, deskripsi kondisi, identitas pelapor, foto ber-watermark waktu, serta titik koordinat GPS pada peta interaktif. Data laporan disimpan di Cloud Firestore (`flood_reports`) dan ditampilkan secara sinkron pada daftar laporan serta peta OpenStreetMap.
+
+Dengan adanya sistem kedaluwarsa otomatis 5 jam dan rute alternatif Google Maps, pengguna dapat memperoleh informasi genangan yang selalu relevan dan mengambil keputusan rute perjalanan dengan lebih aman.
 
 ## Fitur Utama
 
@@ -45,15 +68,31 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 - **Backend, Auth & Database**: Firebase (`firebase/firestore` & `firebase/auth` Google Sign-In)
 - **Ikon UI**: Lucide React (`lucide-react`)
 
-## Cara Setup Firebase & `.env.local`
+## Prasyarat
 
-1. Pastikan Node.js (v18+) sudah terpasang, lalu instal dependensi:
+Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi kebutuhan berikut:
+
+- **Node.js** versi `18+` dan **npm**
+- **Git** untuk mengkloning repositori
+- **Proyek Firebase** aktif dengan layanan **Authentication (Google Sign-In)** dan **Cloud Firestore**
+- **Browser modern** dengan dukungan Geolocation API & HTML5 Canvas (Chrome, Edge, Firefox, atau Safari)
+
+## Instalasi & Konfigurasi
+
+1. Kloning repositori dan masuk ke direktori proyek:
+
+   ```bash
+   git clone https://github.com/flovys/cek-banjir.git
+   cd cek-banjir
+   ```
+
+2. Instal seluruh dependensi proyek:
 
    ```bash
    npm install
    ```
 
-2. Salin file `.env.example` menjadi `.env.local`:
+3. Salin file `.env.example` menjadi `.env.local`:
 
    ```bash
    cp .env.example .env.local
@@ -61,7 +100,7 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 
    *(Di PowerShell Windows: `Copy-Item .env.example .env.local`)*
 
-3. Isi variabel konfigurasi proyek Firebase dan daftar email admin (opsional) pada `.env.local`:
+4. Isi variabel konfigurasi proyek Firebase dan daftar email admin (opsional) pada `.env.local`:
 
    ```env
    VITE_FIREBASE_API_KEY=your_api_key
@@ -76,8 +115,8 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 
    - `VITE_ADMIN_EMAILS` bersifat opsional; pisahkan dengan tanda koma (`,`) untuk memberikan hak akses edit/hapus semua laporan kepada email admin (pencocokan bersifat *case-insensitive*).
 
-4. Konfigurasi layanan di Firebase Console:
-   - **Authentication**: Aktifkan provider **Google** di menu *Authentication > Sign-in method* (pastikan domain localhost/deploy sudah terdaftar di *Authorized domains*).
+5. Konfigurasi layanan di Firebase Console:
+   - **Authentication**: Aktifkan provider **Google** di menu *Authentication > Sign-in method* (pastikan domain `localhost` dan domain deploy sudah terdaftar di *Authorized domains*).
    - **Cloud Firestore**: Pastikan koleksi **`flood_reports`** tersedia dengan Firestore Rules yang mengizinkan read/write sesuai kebutuhan proyek Anda. Field dokumen yang digunakan:
      - `locationName` (`string`)
      - `waterLevel` (`'semata_kaki' | 'selutut' | 'tidak_bisa_lewat'`)
@@ -93,13 +132,20 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
      - `expiresAt` (`Timestamp`, otomatis diset 5 jam setelah laporan dibuat; opsional aktifkan Firestore TTL policy pada field ini)
      - `updatedAt` (`serverTimestamp`, diisi saat laporan diedit tanpa menimpa pemilik asli)
 
-5. Jalankan server pengembangan, build produksi, atau preview build:
+## Cara Penggunaan
+
+1. Jalankan server pengembangan lokal:
 
    ```bash
    npm run dev
-   npm run build
-   npm run preview
    ```
+
+2. Buka URL lokal yang ditampilkan di terminal (default: `http://localhost:5173`).
+3. Alur penggunaan aplikasi:
+   - **Pantau Titik Banjir (`#/`)**: Lihat sebaran titik banjir pada peta interaktif atau daftar laporan, lalu gunakan filter ketinggian air di navbar (`Semua`, `Semata Kaki`, `Selutut`, `Tidak Bisa Lewat`).
+   - **Login Google**: Klik tombol masuk di navbar untuk melakukan autentikasi dengan akun Google sebelum membuat atau mengelola laporan.
+   - **Buat Laporan Baru (`#/lapor`)**: Klik tombol **Lapor Banjir** (atau `+ Lapor` di mobile), ambil koordinat GPS atau geser pin di peta mini, unggah foto kondisi, pilih tingkat ketinggian air, lalu kirim.
+   - **Edit / Hapus Laporan (`#/edit/<id>`)**: Pemilik laporan asli atau email yang terdaftar di `VITE_ADMIN_EMAILS` dapat mengubah atau menghapus laporan melalui tombol aksi pada kartu laporan.
 
 ## Struktur Proyek
 
@@ -135,3 +181,35 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 ├── vercel.json                     # Konfigurasi rewrite SPA untuk deployment Vercel
 └── vite.config.js                  # Konfigurasi Vite + React + Tailwind CSS v4
 ```
+
+## Pengujian & Build
+
+Saat ini proyek belum menyertakan *test runner* otomatis (`npm test`), sehingga verifikasi dilakukan dengan membangun bundel produksi dan mengujinya secara lokal:
+
+```bash
+# Build bundel produksi ke folder dist/
+npm run build
+
+# Jalankan preview hasil build produksi secara lokal
+npm run preview
+```
+
+## Kontribusi
+
+Kontribusi sangat terbuka untuk pengembangan fitur maupun perbaikan bug:
+
+1. *Fork* repositori ini.
+2. Buat *branch* fitur baru (`git checkout -b fitur/nama-fitur`).
+3. *Commit* perubahan Anda dengan pesan yang jelas (`git commit -m "Menambahkan fitur ..."`).
+4. *Push* ke *branch* tersebut (`git push origin fitur/nama-fitur`).
+5. Buka *Pull Request* ke repositori utama atau laporkan kendala melalui menu *Issues*.
+
+## Lisensi
+
+Proyek ini menggunakan **MIT License** untuk keperluan edukasi, pengembangan komunitas, dan kontribusi terbuka.
+
+## Kontak & Pengembang
+
+- **Pengembang**: Fikri Alvian
+- **Email**: [alvianfikri07@gmail.com](mailto:alvianfikri07@gmail.com)
+- **Repositori**: [https://github.com/flovys/cek-banjir](https://github.com/flovys/cek-banjir)
