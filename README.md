@@ -12,6 +12,7 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 ## Daftar Isi
 
 - [Deskripsi Aplikasi](#deskripsi-aplikasi)
+- [Live Demo](#live-demo)
 - [Screenshot](#screenshot)
 - [Fitur Utama](#fitur-utama)
 - [Tech Stack](#tech-stack)
@@ -29,6 +30,12 @@ Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk memba
 **Cek Banjir** menghimpun laporan langsung dari warga di lapangan lengkap dengan kategori ketinggian air, deskripsi kondisi, identitas pelapor, foto ber-watermark waktu, serta titik koordinat GPS pada peta interaktif. Data laporan disimpan di Cloud Firestore (`flood_reports`) dan ditampilkan secara sinkron pada daftar laporan serta peta OpenStreetMap.
 
 Dengan adanya sistem kedaluwarsa otomatis 5 jam dan rute alternatif Google Maps, pengguna dapat memperoleh informasi genangan yang selalu relevan dan mengambil keputusan rute perjalanan dengan lebih aman.
+
+## Live Demo
+
+Aplikasi dapat diakses langsung secara online melalui tautan berikut:
+
+- **URL Demo**: [https://cek-banjir.vercel.app](https://cek-banjir.vercel.app)
 
 ## Screenshot
 
