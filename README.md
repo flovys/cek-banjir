@@ -210,6 +210,6 @@ Proyek ini menggunakan **MIT License** untuk keperluan edukasi, pengembangan kom
 
 ## Kontak & Pengembang
 
-- **Pengembang**: Fikri Alvian
+- **Pengembang**: Fikri Alvian, Mikael Benedictus, Izzudin  
 - **Email**: [alvianfikri07@gmail.com](mailto:alvianfikri07@gmail.com)
 - **Repositori**: [https://github.com/flovys/cek-banjir](https://github.com/flovys/cek-banjir)
