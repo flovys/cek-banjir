@@ -41,7 +41,7 @@ Dengan adanya sistem kedaluwarsa otomatis 5 jam dan rute alternatif Google Maps,
 ### Halaman Edit Laporan Banjir (`#/edit/:id`)
 ![Halaman Edit Laporan Banjir](screenshots/halaman-edit-laporan-banjir.png)
 
-## Fitur Utama
+## Fitur Utama (Features)
 
 - **Peta Interaktif & Default Lokasi GPS (`FloodMap`)**
   - Peta utama pada Halaman 1 otomatis mendeteksi dan memusatkan tampilan ke lokasi GPS pengguna saat pertama kali dibuka (dengan fallback area awal Tangerang Selatan & Ciledug), dilengkapi marker posisi GPS pengguna serta tombol **Lokasi Saya** untuk memusatkan ulang peta.
@@ -80,7 +80,7 @@ Dengan adanya sistem kedaluwarsa otomatis 5 jam dan rute alternatif Google Maps,
 - **Backend, Auth & Database**: Firebase (`firebase/firestore` & `firebase/auth` Google Sign-In)
 - **Ikon UI**: Lucide React (`lucide-react`)
 
-## Prasyarat
+## Prasyarat (Prerequisites)
 
 Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi kebutuhan berikut:
 
@@ -89,7 +89,7 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
 - **Proyek Firebase** aktif dengan layanan **Authentication (Google Sign-In)** dan **Cloud Firestore**
 - **Browser modern** dengan dukungan Geolocation API & HTML5 Canvas (Chrome, Edge, Firefox, atau Safari)
 
-## Instalasi & Konfigurasi
+## Instalasi & Konfigurasi (Installation)
 
 1. Kloning repositori dan masuk ke direktori proyek:
 
@@ -144,7 +144,7 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
      - `expiresAt` (`Timestamp`, otomatis diset 5 jam setelah laporan dibuat; opsional aktifkan Firestore TTL policy pada field ini)
      - `updatedAt` (`serverTimestamp`, diisi saat laporan diedit tanpa menimpa pemilik asli)
 
-## Cara Penggunaan
+## Cara Penggunaan (Usage)
 
 1. Jalankan server pengembangan lokal:
 
@@ -194,7 +194,7 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
 └── vite.config.js                  # Konfigurasi Vite + React + Tailwind CSS v4
 ```
 
-## Pengujian & Build
+## Pengujian & Build (Testing)
 
 Saat ini proyek belum menyertakan *test runner* otomatis (`npm test`), sehingga verifikasi dilakukan dengan membangun bundel produksi dan mengujinya secara lokal:
 
@@ -206,7 +206,15 @@ npm run build
 npm run preview
 ```
 
-## Kontribusi
+## Deployment
+
+Proyek ini sudah dilengkapi [vercel.json](vercel.json) dengan konfigurasi *SPA rewrite* sehingga siap di-deploy ke **Vercel** atau layanan hosting statis lainnya:
+
+1. Hubungkan repositori ke Vercel (atau jalankan `npm run build` untuk menghasilkan folder `dist/`).
+2. Tambahkan seluruh variabel lingkungan dari `.env.example` pada pengaturan *Environment Variables* di platform hosting.
+3. Pastikan domain hasil deploy sudah didaftarkan di **Firebase Console > Authentication > Settings > Authorized domains**.
+
+## Kontribusi (Contributing)
 
 Kontribusi sangat terbuka untuk pengembangan fitur maupun perbaikan bug:
 
@@ -216,11 +224,11 @@ Kontribusi sangat terbuka untuk pengembangan fitur maupun perbaikan bug:
 4. *Push* ke *branch* tersebut (`git push origin fitur/nama-fitur`).
 5. Buka *Pull Request* ke repositori utama atau laporkan kendala melalui menu *Issues*.
 
-## Lisensi
+## Lisensi (License)
 
 Proyek ini menggunakan **MIT License** untuk keperluan edukasi, pengembangan komunitas, dan kontribusi terbuka.
 
-## Kontak & Pengembang
+## Kontak & Pengembang (Author & Contact)
 
 - **Pengembang**: Fikri Alvian, Mikael Benedictus, Izzudin Alqosam
 - **Repositori**: [https://github.com/flovys/cek-banjir](https://github.com/flovys/cek-banjir)
