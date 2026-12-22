@@ -81,6 +81,17 @@
   display: none;
 }
 
+.filter-scroll-track {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.875rem;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.filter-scroll-item {
+  scroll-snap-align: start;
+}
+
 /* Keep Leaflet map layers inside base z-index layer per design.md contract */
 .leaflet-container {
   font-family: var(--font-sans);

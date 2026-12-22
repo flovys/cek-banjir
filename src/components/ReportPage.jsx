@@ -42,7 +42,7 @@ export default function ReportPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-4 py-2 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/40 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6]"
+          className="hidden min-h-[44px] items-center gap-2 rounded-[20px] border-[1.5px] border-[#6D89A6] bg-[#E6DED4] px-4 py-2 text-[0.875rem] font-medium text-[#263C59] transition duration-200 hover:bg-[#AFC3D4]/40 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-2 focus:ring-offset-[#C8D9E6] sm:inline-flex"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Kembali ke Peta</span>
