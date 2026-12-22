@@ -220,11 +220,10 @@ export default function Navbar({
                 type="button"
                 onClick={handleOpenReport}
                 aria-label="Lapor banjir baru"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[20px] bg-[#E6DED4] px-3 py-2 text-[0.8125rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59] sm:min-h-[44px] sm:px-4 sm:py-2.5 sm:text-[0.875rem]"
+                className="hidden min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[20px] bg-[#E6DED4] px-3 py-2 text-[0.8125rem] font-semibold text-[#263C59] transition duration-200 ease-out hover:bg-[#D5C9BA] hover:shadow-[0_6px_18px_rgba(17,24,39,0.12)] active:-translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-[#E6DED4] focus:ring-offset-2 focus:ring-offset-[#263C59] sm:inline-flex sm:min-h-[44px] sm:px-4 sm:py-2.5 sm:text-[0.875rem]"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Lapor</span>
-                <span className="hidden sm:inline">Lapor Banjir</span>
+                <span>Lapor Banjir</span>
               </button>
             )}
           </div>
@@ -238,7 +237,7 @@ export default function Navbar({
               onScroll={updateScrollFade}
               role="group"
               aria-label="Filter status ketinggian air"
-              className="no-scrollbar filter-scroll-track -my-1 flex items-center gap-2 overflow-x-auto px-3.5 py-1 sm:px-6 xl:px-0"
+              className="no-scrollbar filter-scroll-track -my-1 flex items-center gap-2 overflow-x-auto px-3.5 py-1 sm:px-6 md:flex-wrap md:justify-center md:overflow-visible xl:flex-nowrap xl:px-0"
             >
               {WATER_LEVEL_FILTERS.map((filter) => {
                 const isActive = activeFilter === filter.value;
