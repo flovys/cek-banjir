@@ -1,5 +1,7 @@
 # Cek Banjir
 
+Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk warga Jabodetabek (khususnya untuk komunitas seperti ojol) agar dapat memeriksa kondisi jalan secara *real-time*, melihat rute alternatif, dan menghindari risiko mogok sebelum melintas.
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
@@ -7,23 +9,22 @@
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-Aplikasi web pemantauan titik banjir dan genangan berbasis komunitas untuk membantu warga memeriksa kondisi jalan secara *real-time* sebelum melintas.
-
 ## Daftar Isi
 
 - [Deskripsi Aplikasi](#deskripsi-aplikasi)
 - [Live Demo](#live-demo)
 - [Screenshot](#screenshot)
 - [Fitur Utama](#fitur-utama)
-- [Tech Stack](#tech-stack)
+- [Teknologi](#teknologi)
 - [Prasyarat](#prasyarat)
 - [Instalasi & Konfigurasi](#instalasi--konfigurasi)
 - [Cara Penggunaan](#cara-penggunaan)
 - [Struktur Proyek](#struktur-proyek)
 - [Pengujian & Build](#pengujian--build)
+- [Deployment](#deployment)
 - [Kontribusi](#kontribusi)
 - [Lisensi](#lisensi)
-- [Kontak & Pengembang](#kontak--pengembang)
+- [Tim](#tim)
 
 ## Deskripsi Aplikasi
 
@@ -48,7 +49,7 @@ Aplikasi dapat diakses langsung secara online melalui tautan berikut:
 ### Halaman Edit Laporan Banjir (`#/edit/:id`)
 ![Halaman Edit Laporan Banjir](screenshots/halaman-edit-laporan-banjir.png)
 
-## Fitur Utama (Features)
+## Fitur Utama
 
 - **Peta Interaktif & Default Lokasi GPS (`FloodMap`)**
   - Peta utama pada Halaman 1 otomatis mendeteksi dan memusatkan tampilan ke lokasi GPS pengguna saat pertama kali dibuka (dengan fallback area awal Tangerang Selatan & Ciledug), dilengkapi marker posisi GPS pengguna serta tombol **Lokasi Saya** untuk memusatkan ulang peta.
@@ -67,7 +68,7 @@ Aplikasi dapat diakses langsung secara online melalui tautan berikut:
 - **Halaman 2 & 3: Lapor & Edit Titik Banjir (`ReportPage`, `ReportForm` & `imageHelper`)**
   - Routing berbasis hash: `#/` untuk peta & daftar laporan, `#/lapor` untuk membuat laporan baru (dapat dibuka dari tombol **Lapor Banjir** di navbar atau tombol floating `+ Lapor` di mobile), dan `#/edit/<id>` untuk mengedit laporan.
   - Kompresi otomatis gambar melalui HTML5 Canvas (maksimal lebar `800px`, kualitas JPEG awal `0.7` turun adaptif hingga `0.4`, dijamin `< 250KB` untuk penyimpanan Base64 Data URL di Firestore).
-  - Menempelkan watermark timestamp WIB otomatis di pojok kiri bawah foto (contoh: `CekBan • 14 Des 2026 17:05 WIB`).
+  - Menempelkan watermark timestamp WIB otomatis di pojok kiri bawah foto (contoh: `cekBanjir • 14 Des 2026 17:05 WIB`).
   - Pengisian koordinat otomatis via **Ambil Lokasi GPS Saya** (`navigator.geolocation.getCurrentPosition`) atau manual lewat **Peta Mini** klik/geser pin.
 - **Preview Foto Lightbox (`ImagePreviewModal` & `ReportCard`)**
   - Klik foto pada kartu laporan (ditandai badge **Perbesar**) untuk membuka modal preview ukuran penuh tanpa terpotong, lengkap dengan detail status, timestamp, deskripsi, koordinat, tombol **Lihat di Peta**, serta dukungan tutup via tombol `Escape` atau klik area luar modal.
@@ -79,7 +80,7 @@ Aplikasi dapat diakses langsung secara online melalui tautan berikut:
   - **Desktop (`>= 768px`)**: Layout split-screen dengan panel daftar laporan yang dapat di-scroll di sisi kiri dan peta interaktif penuh di sisi kanan.
   - Kontrol interaktif (tombol navbar, kartu laporan, form, modal, dan kontrol peta) dirancang dengan ukuran area sentuh minimal `44px`.
 
-## Tech Stack
+## Teknologi
 
 - **Frontend Framework**: React 19 + Vite 6
 - **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`)
@@ -87,7 +88,7 @@ Aplikasi dapat diakses langsung secara online melalui tautan berikut:
 - **Backend, Auth & Database**: Firebase (`firebase/firestore` & `firebase/auth` Google Sign-In)
 - **Ikon UI**: Lucide React (`lucide-react`)
 
-## Prasyarat (Prerequisites)
+## Prasyarat
 
 Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi kebutuhan berikut:
 
@@ -96,12 +97,12 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
 - **Proyek Firebase** aktif dengan layanan **Authentication (Google Sign-In)** dan **Cloud Firestore**
 - **Browser modern** dengan dukungan Geolocation API & HTML5 Canvas (Chrome, Edge, Firefox, atau Safari)
 
-## Instalasi & Konfigurasi (Installation)
+## Instalasi & Konfigurasi
 
 1. Kloning repositori dan masuk ke direktori proyek:
 
    ```bash
-   git clone https://github.com/flovys/cek-banjir.git
+   git clone [https://github.com/flovys/cek-banjir.git](https://github.com/flovys/cek-banjir.git)
    cd cek-banjir
    ```
 
@@ -151,7 +152,7 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
      - `expiresAt` (`Timestamp`, otomatis diset 5 jam setelah laporan dibuat; opsional aktifkan Firestore TTL policy pada field ini)
      - `updatedAt` (`serverTimestamp`, diisi saat laporan diedit tanpa menimpa pemilik asli)
 
-## Cara Penggunaan (Usage)
+## Cara Penggunaan
 
 1. Jalankan server pengembangan lokal:
 
@@ -201,7 +202,7 @@ Sebelum menjalankan proyek ini secara lokal, pastikan perangkat Anda memenuhi ke
 └── vite.config.js                  # Konfigurasi Vite + React + Tailwind CSS v4
 ```
 
-## Pengujian & Build (Testing)
+## Pengujian & Build
 
 Saat ini proyek belum menyertakan *test runner* otomatis (`npm test`), sehingga verifikasi dilakukan dengan membangun bundel produksi dan mengujinya secara lokal:
 
@@ -215,13 +216,13 @@ npm run preview
 
 ## Deployment
 
-Proyek ini sudah dilengkapi [vercel.json](vercel.json) dengan konfigurasi *SPA rewrite* sehingga siap di-deploy ke **Vercel** atau layanan hosting statis lainnya:
+Proyek ini sudah dilengkapi `vercel.json` dengan konfigurasi *SPA rewrite* sehingga siap di-deploy ke **Vercel** atau layanan hosting statis lainnya:
 
 1. Hubungkan repositori ke Vercel (atau jalankan `npm run build` untuk menghasilkan folder `dist/`).
 2. Tambahkan seluruh variabel lingkungan dari `.env.example` pada pengaturan *Environment Variables* di platform hosting.
 3. Pastikan domain hasil deploy sudah didaftarkan di **Firebase Console > Authentication > Settings > Authorized domains**.
 
-## Kontribusi (Contributing)
+## Kontribusi
 
 Kontribusi sangat terbuka untuk pengembangan fitur maupun perbaikan bug:
 
@@ -231,11 +232,13 @@ Kontribusi sangat terbuka untuk pengembangan fitur maupun perbaikan bug:
 4. *Push* ke *branch* tersebut (`git push origin fitur/nama-fitur`).
 5. Buka *Pull Request* ke repositori utama atau laporkan kendala melalui menu *Issues*.
 
-## Lisensi (License)
+## Lisensi
 
 Proyek ini menggunakan **MIT License** untuk keperluan edukasi, pengembangan komunitas, dan kontribusi terbuka.
 
-## Kontak & Pengembang (Author & Contact)
+## Tim
 
-- **Pengembang**: Fikri Alvian, Mikael Benedictus, Izzudin Alqosam
+- **Fikri Alvian** — Inisialisasi proyek React + Vite + Tailwind CSS, konfigurasi Firebase Firestore & Auth (`firebase.js`, `reportService.js`), komponen `Navbar` responsif dengan filter ketinggian air, komponen `StatusState` (loading/empty/error), login Google, peran admin (`VITE_ADMIN_EMAILS`), pembatasan akses edit/hapus pemilik laporan, serta konfigurasi `.env.example` dan `vercel.json`.
+- **Izzudin Alqosam** — Peta interaktif `FloodMap` (area default Tangerang Selatan/Ciledug, `flyTo`, pin SVG berwarna, popup detail dengan rute Google Maps, dan legenda), komponen `ReportCard` & `ReportList`, metadata warna `waterLevels.js`, modal preview foto `ImagePreviewModal` (lightbox), serta optimalisasi responsif 360px/768px dan target sentuh minimal 44px.
+- **Mikael Benedictus** — Kompresi gambar HTML5 Canvas (< 250KB) & watermark timestamp WIB (`imageHelper.js`), halaman & form lapor/edit (`ReportForm`, `ReportPage`, `ReportModal`) dengan GPS dan peta mini, routing hash multi-halaman (`#/`, `#/lapor`, `#/edit/:id`), pemusatan GPS default & tombol recenter di `FloodMap`, fitur update/hapus & kedaluwarsa otomatis 5 jam, badge hitung mundur & konfirmasi hapus inline di `ReportCard`, serta dokumentasi awal `README.md`.
 - **Repositori**: [https://github.com/flovys/cek-banjir](https://github.com/flovys/cek-banjir)
